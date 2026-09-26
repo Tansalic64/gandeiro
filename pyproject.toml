@@ -1,0 +1,34 @@
+[project]
+name = "gandeiro"
+version = "0.1.0"
+description = "Gandeiro — O Relevo: simulador de gestión de una explotación de vacuno de leche gallega"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = ["pygame-ce>=2.5"]
+
+[project.scripts]
+gandeiro = "gandeiro.__main__:main"
+
+[project.gui-scripts]
+gandeiro-gui = "gandeiro.__main__:main"   # en Windows se abre sin ventana de consola
+
+[dependency-groups]
+dev = ["pytest>=8", "ruff>=0.6"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "I"]
+ignore = ["E501"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/gandeiro"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]

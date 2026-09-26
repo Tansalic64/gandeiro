@@ -1,0 +1,41 @@
+"""Punto de entrada: `uv run gandeiro` o `python -m gandeiro`."""
+
+import argparse
+import os
+import sys
+
+
+def _dpi_windows() -> None:
+    """Evita que Windows 11 emborrone la ventana con el escalado al 125-150 %."""
+    if sys.platform == "win32":
+        try:
+            import ctypes
+            ctypes.windll.shcore.SetProcessDpiAwareness(1)
+        except (AttributeError, OSError):
+            pass
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser(description="Gandeiro — O Relevo")
+    ap.add_argument("--semilla", type=int, default=2026)
+    ap.add_argument("--captura", help="guardar una captura PNG y salir (sin ventana)")
+    ap.add_argument("--semanas", type=int, default=0, help="semanas a simular antes de mostrar")
+    args = ap.parse_args()
+    if args.captura:
+        os.environ.setdefault("SDL_VIDEODRIVER", "dummy")
+    else:
+        _dpi_windows()
+    os.environ.setdefault("PYGAME_HIDE_SUPPORT_PROMPT", "1")
+
+    from gandeiro.interfaz.app import App
+    from gandeiro.motor.granja import Granja
+
+    granja = Granja.nueva_partida(args.semilla)
+    app = App(granja)
+    for _ in range(args.semanas):
+        app.avanzar()
+    app.ejecutar(captura=args.captura)
+
+
+if __name__ == "__main__":
+    main()

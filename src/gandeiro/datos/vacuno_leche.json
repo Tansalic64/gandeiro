@@ -1,0 +1,18 @@
+{
+  "_nota": "Valores orientativos de referencia (SAGA03, MP1274/MP1275).",
+  "ciclo_estral_dias": 21,
+  "gestacion_dias": 283,
+  "periodo_espera_voluntario_dias": 60,
+  "periodo_seco_dias": 60,
+  "edad_primer_parto_objetivo_meses": 24,
+  "produccion_305d_kg": 9600,
+  "precio_leche_eur_litro": 0.53,
+  "coste_racion_dia": {"lactacion": 6.5, "seca": 3.2, "novilla": 2.4},
+  "extra_racion_alta_dia": 1.1,
+  "fertilidad_ia": 0.40,
+  "riesgo_mastitis_semana": 0.012,
+  "coste_ia": 25.0,
+  "coste_veterinario": 60.0,
+  "supresion_antibiotico_dias": 5,
+  "precio_ternero": 90.0
+}
