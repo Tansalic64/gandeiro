@@ -134,7 +134,8 @@ class App:
     def _chip_campana(self) -> pygame.Rect | None:
         if self.granja.modo != "campana":
             return None
-        return pygame.Rect(VISTA.right - 330, VISTA.y + 14, 316, 34)
+        # debajo de la etiqueta del tiempo: arriba en el centro va el aviso de cada semana
+        return pygame.Rect(VISTA.x + 14, VISTA.y + 56, 316, 34)
 
     @staticmethod
     def _serie_saldos(granja: Granja) -> list[float]:
