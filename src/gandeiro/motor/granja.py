@@ -9,7 +9,7 @@ from datetime import date, timedelta
 from importlib import resources
 
 from gandeiro.motor import biologia as bio
-from gandeiro.motor import campo, clima
+from gandeiro.motor import campo, clima, sanidad
 from gandeiro.motor.animal import EstadoReproductivo, Salud, Vaca
 from gandeiro.motor.eventos import EventoSimulacion
 from gandeiro.motor.infraestructura import (
@@ -39,6 +39,7 @@ class ResumenSemana:
     ingresos: float
     gastos: float
     eventos: list[EventoSimulacion] = field(default_factory=list)
+    patrimonio: float = 0.0
 
     @property
     def balance(self) -> float:
@@ -67,6 +68,12 @@ class Granja:
     compra_automatica: bool = True
     precios: dict[str, float] = field(default_factory=lambda: dict(campo.PRECIO_BASE))
     ultimo_consumo: dict[str, float] = field(default_factory=dict)
+    # fase 4: sanidad, higiene del ordeño y calidad de la leche
+    rutina_completa: bool = False
+    plan_vacunal: bool = False
+    bioseguridad: list[str] = field(default_factory=list)
+    sanidad: sanidad.EstadoSanitario = field(default_factory=sanidad.EstadoSanitario)
+    calidad: list[sanidad.Calidad] = field(default_factory=list)
     _pendientes_gasto: float = 0.0
     _pendientes_eventos: list[EventoSimulacion] = field(default_factory=list)
 
@@ -99,6 +106,11 @@ class Granja:
             bio.avanzar_ciclo(v, params, rng)
         granja.tiempo = clima.sortear_tiempo(granja.fecha, rng)
         campo.actualizar_precios(granja)
+        for v in rebano:
+            v.rcs = sanidad.rcs_base(v) + rng.uniform(0, 80)
+        for v in rng.sample([v for v in rebano if v.en_lactacion], 2):   # dos mastitis ocultas heredadas
+            v.subclinica, v.rcs = True, rng.uniform(700, 1300)
+        granja.sanidad.proxima_campana = sanidad.primera_campana(granja)
         return granja
 
     # ---- consultas -------------------------------------------------------
@@ -200,7 +212,7 @@ class Granja:
         if not v.en_lactacion:
             return f"{v.nombre} ya está seca."
         v.secar()
-        return f"{v.nombre} pasa al lote de secas."
+        return f"{v.nombre} pasa al lote de secas." + sanidad.tratamiento_secado(self, v)
 
     def llamar_veterinario(self, crotal: str) -> str:
         v = self.buscar(crotal)
@@ -209,6 +221,16 @@ class Granja:
             v.salud = Salud.EN_TRATAMIENTO
             v.dias_supresion = self.params["supresion_antibiotico_dias"]
             return f"Veterinaria trata a {v.nombre}: leche retirada {v.dias_supresion} días."
+        if v.cronica:
+            return f"{v.nombre} ya se trató sin éxito: un nuevo tratamiento no servirá. Sécala o véndela."
+        if v.subclinica and v.rcs_conocida is not None and v.salud is Salud.SANA:
+            return sanidad.tratar_subclinica(self, v)
+        if v.subclinica:
+            return f"Revisión de {v.nombre}: no se ve nada. Un control lechero diría si tiene células altas."
+        if (v.rcs_conocida or 0) >= sanidad.LIMITE_RCS:
+            v.rcs_conocida = None
+            return (f"Revisión de {v.nombre}: no hay infección; la ubre se recupera de una mastitis anterior "
+                    "y las células bajarán solas.")
         return f"Revisión de {v.nombre}: sin hallazgos."
 
     def cambiar_racion(self) -> str:
@@ -238,6 +260,38 @@ class Granja:
         return ("Compra automática activada: si falta comida se compra con un 20 % de recargo."
                 if self.compra_automatica else "Compra automática desactivada: si falta comida, el rebaño lo notará.")
 
+    # ---- sanidad -----------------------------------------------------------
+    def control_lechero(self, _ref: str | None = None) -> str:
+        return sanidad.control_lechero(self)
+
+    def cambiar_rutina(self, _ref: str | None = None) -> str:
+        self.rutina_completa = not self.rutina_completa
+        return ("Rutina de ordeño completa: predipping, secado con papel y postdipping. Menos mastitis y bacterias."
+                if self.rutina_completa else "Rutina de ordeño básica: más barata, pero más riesgo de mastitis.")
+
+    def cambiar_plan_vacunal(self, _ref: str | None = None) -> str:
+        self.plan_vacunal = not self.plan_vacunal
+        return ("Plan vacunal IBR/BVD activado (12 € por animal y año)."
+                if self.plan_vacunal else "Plan vacunal desactivado.")
+
+    def comprar_bioseguridad(self, clave: str) -> str:
+        nombre, coste, _ = sanidad.BIOSEGURIDAD[clave]
+        if clave in self.bioseguridad:
+            return f"Ya tienes {nombre.lower()}."
+        if self.dinero < coste:
+            return f"No hay dinero para {nombre.lower()} ({coste:.0f} €)."
+        self.dinero -= coste
+        self.bioseguridad.append(clave)
+        return f"Instalado: {nombre} ({coste:.0f} €)."
+
+    def vender_vaca(self, crotal: str) -> str:
+        v = self.buscar(crotal)
+        precio = sanidad.precio_venta(self, v)
+        self.rebano.remove(v)
+        self.dinero += precio
+        destino = "a matadero" if sanidad.inmovilizada(self) or v.partos >= 4 or v.subclinica else "para vida"
+        return f"Vendida {v.nombre} {destino} por {precio:.0f} €."
+
     # ---- crías -----------------------------------------------------------
     def _cria(self, cria_id: str) -> bio.Cria | None:
         return next((c for c in self.crias_pendientes if c.id == cria_id), None)
@@ -263,6 +317,8 @@ class Granja:
             return "Esa ternera ya no está pendiente."
         self.crias_pendientes.remove(cria)
         precio = self.params.get("precio_ternera", 140.0)
+        if sanidad.inmovilizada(self):
+            precio = 60.0
         self.dinero += precio
         return f"Vendida la ternera de {cria.madre} por {precio:.0f} €."
 
@@ -419,7 +475,7 @@ class Granja:
 
     def _fase_salud(self, p: dict, eventos: list[EventoSimulacion]) -> None:
         for v in self.rebano:
-            riesgo = p["riesgo_mastitis_semana"] * clima.factor_mastitis(self.tiempo)
+            riesgo = p["riesgo_mastitis_semana"] * clima.factor_mastitis(self.tiempo) * sanidad.factor_higiene(self)
             if v.en_lactacion and v.salud is Salud.SANA and self.rng.random() < riesgo:
                 v.salud = Salud.MASTITIS
                 eventos.append(
@@ -438,7 +494,7 @@ class Granja:
         for cria in list(self.crias_pendientes):
             if cria.semana <= self.semana:
                 self.crias_pendientes.remove(cria)
-                ingresos += p.get("precio_ternera", 140.0)
+                ingresos += 60.0 if sanidad.inmovilizada(self) else p.get("precio_ternera", 140.0)
                 eventos.append(EventoSimulacion(
                     tipo="ternera", categoria="reproduccion", vaca=cria.madre,
                     mensaje=f"Nadie decidió sobre la ternera de {cria.madre}: se ha vendido.",
@@ -470,6 +526,72 @@ class Granja:
         return any(e.vaca == vaca and e.tipo == tipo
                    for r in self.historial[-semanas:] for e in r.eventos)
 
+    def _fase_sanidad(self, p: dict, eventos: list[EventoSimulacion],
+                      litros: float) -> tuple[float, float, float]:
+        """Ubres, analítica del tanque, límites legales, brotes, saneamiento e inspecciones."""
+        ing = gas = 0.0
+        S = sanidad
+        est = self.sanidad
+        # costes de higiene y vacunas
+        gas += 7 * 0.12 * sum(v.en_lactacion for v in self.rebano) if self.rutina_completa else 0.0
+        gas += len(self.rebano) * 12.0 / 52 if self.plan_vacunal else 0.0
+        for aviso in S.evolucionar_ubres(self):
+            eventos.append(EventoSimulacion(tipo="mastitis", categoria="salud", mensaje=aviso))
+        # brote activo
+        if est.brote_semanas > 0:
+            litros *= 0.88
+            est.brote_semanas -= 1
+        elif self.rng.random() < S.riesgo_brote(self):
+            for aviso in S.iniciar_brote(self):
+                eventos.append(EventoSimulacion(tipo="veterinaria", categoria="salud", mensaje=aviso,
+                                                impacto_economico=-300.0))
+            gas += 300.0
+            litros *= 0.88
+        # analítica del tanque y límites legales
+        c = S.calidad_tanque(self)
+        self.calidad = (self.calidad + [c])[-104:]
+        if est.sin_recogida:
+            eventos.append(EventoSimulacion(
+                tipo="general", categoria="financiero", impacto_economico=-litros * self.precio_leche,
+                mensaje="La industria no ha recogido la leche esta semana por incumplir los límites de calidad."))
+            litros = 0.0
+            est.sin_recogida = False
+            est.semanas_fuera_limite = 0
+        media_rcs, media_ufc = S.medias_movil(self)
+        if len(self.calidad) >= 4 and (media_rcs > S.LIMITE_RCS or media_ufc > S.LIMITE_UFC):
+            est.semanas_fuera_limite += 1
+            que = "células somáticas" if media_rcs > S.LIMITE_RCS else "bacterias"
+            if est.semanas_fuera_limite >= 4:
+                est.sin_recogida = True
+                eventos.append(EventoSimulacion(
+                    tipo="general", categoria="financiero",
+                    mensaje=f"Aviso final de la industria: la media de {que} sigue fuera del límite legal. "
+                            "La semana que viene no recogerán la leche."))
+            else:
+                eventos.append(EventoSimulacion(
+                    tipo="general", categoria="financiero",
+                    mensaje=f"Aviso de la industria: la media de {que} supera el límite legal "
+                            f"({est.semanas_fuera_limite}/4 semanas)."))
+        else:
+            est.semanas_fuera_limite = 0
+        # campaña oficial de saneamiento
+        if 0 < est.proxima_campana <= self.semana + 1:
+            avisos, neto = S.campana_saneamiento(self)
+            ing += max(0.0, neto)
+            gas += max(0.0, -neto)
+            for aviso in avisos:
+                eventos.append(EventoSimulacion(tipo="veterinaria", categoria="salud", mensaje=aviso,
+                                                impacto_economico=neto))
+        # inspección por sorpresa
+        if self.rng.random() < p.get("probabilidad_inspeccion_semana", 0.025):
+            hambre = any(e.tipo == "falta_recurso" and e.metadata.get("recurso") in ("pienso", "heno")
+                         for e in eventos)
+            texto, multa = S.inspeccion(self, hambre)
+            gas += multa
+            eventos.append(EventoSimulacion(tipo="general", categoria="sistema", mensaje=texto,
+                                            impacto_economico=-multa))
+        return litros, ing, gas
+
     def avanzar_semana(self) -> ResumenSemana:
         p = self.params
         eventos = list(self._pendientes_eventos)
@@ -483,8 +605,12 @@ class Granja:
         for aviso in campo.crecer_campo(self, self.fecha, self.tiempo):
             eventos.append(EventoSimulacion(tipo="campo", categoria="produccion", mensaje=aviso))
 
+        litros_vendidos, extra_ing, extra_gas = self._fase_sanidad(p, eventos, litros_vendidos)
+        ingresos += extra_ing
+        gastos += extra_gas
         self.precio_leche = min(0.62, max(0.44, self.precio_leche + self.rng.uniform(-0.006, 0.006)))
-        ingresos += litros_vendidos * self.precio_leche
+        prima = self.calidad[-1].prima if self.calidad else 0.0
+        ingresos += litros_vendidos * (self.precio_leche + prima)
         self.dinero += ingresos - gastos
         self.semana += 1
         # tiempo y precios de la semana que empieza
@@ -497,6 +623,7 @@ class Granja:
             eventos.append(EventoSimulacion(tipo="clima", categoria="produccion",
                                             mensaje="Previsión: xeadas. El prado no crece y no se puede pastar."))
         self._pendientes_eventos = []
-        resumen = ResumenSemana(self.semana, litros_vendidos, ingresos, gastos, eventos)
+        resumen = ResumenSemana(self.semana, litros_vendidos, ingresos, gastos, eventos,
+                                sanidad.patrimonio(self)["total"])
         self.historial.append(resumen)
         return resumen

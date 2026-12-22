@@ -33,6 +33,8 @@ ejecutable que funciona en cualquier Windows 10/11 sin instalar Python.
 | `R` / «Rebaño» | Tabla del rebaño con filtros, orden y acciones por vaca |
 | `T` / «Tarefas» | Tareas de la semana por prioridad y calendario de 8 semanas |
 | `G` / «Granxa» | Almacén, pastoreo, compras, parcelas (ensilar, maíz) e instalaciones |
+| «Sanidade» | Calidad de la leche, control lechero, saneamiento y prevención |
+| «Contas» | Patrimonio, evolución y cuentas semanales |
 | `F9` / «Partida» | Guardar, cargar o empezar una partida nueva |
 | `F5` | Guardado rápido en «Partida 1» |
 | `Esc` | Cierra el panel abierto (o sale del juego, con autoguardado) |
@@ -70,6 +72,27 @@ ejecutable que funciona en cualquier Windows 10/11 sin instalar Python.
   puede segar ni cosechar. Tras el maíz queda rastrojo, que en marzo vuelve a ser prado.
 - **Comprar tierra** cuesta mucho, pero reduce el forraje que hay que comprar; se amortiza en
   unos 5-6 años.
+
+## Sanidad, calidad y cuentas
+
+- **Calidad de la leche**: cada semana se analiza el tanque (células somáticas y bacterias).
+  Por debajo de 200.000 células y 30.000 bacterias la industria paga una prima; por encima de
+  los límites legales (400.000 y 100.000, media de 3 meses) penaliza, avisa y, a la cuarta
+  semana seguida, deja de recoger la leche una semana.
+- **Mastitis subclínica**: no da síntomas, solo sube las células. Se descubre con el
+  **control lechero** (3 € por vaca). Tratarla funciona 7 de cada 10 veces; si falla, es
+  crónica: sécala (el tratamiento de secado suele curarla) o véndela.
+- **Saneamiento oficial**: cada año en marzo, prueba de tuberculosis y brucelosis. Un positivo
+  supone sacrificio con indemnización del 60 %, calificación suspendida y 8 semanas de
+  inmovilización (solo se puede vender a matadero) hasta repetir la prueba. El pastoreo sin
+  cercado aumenta el riesgo (fauna salvaje).
+- **Prevención**: rutina de ordeño completa (menos mastitis y bacterias), plan vacunal
+  IBR/BVD y bioseguridad (vado sanitario, vestuario y cercado) reducen brotes y positivos.
+- **Inspecciones por sorpresa** de bienestar animal: multas por superpoblación, vacas
+  desnutridas, falta de agua, enfermas sin tratar o hambre.
+- **Vender vacas**: desde la tabla del rebaño, con doble clic de confirmación.
+- **Contas**: patrimonio (caja, rebaño, tierras, almacén e instalaciones), su evolución y las
+  últimas semanas.
 
 ## Partidas guardadas
 

@@ -6,7 +6,7 @@ from dataclasses import dataclass
 from enum import IntEnum
 
 from gandeiro.motor import biologia as bio
-from gandeiro.motor import campo, clima
+from gandeiro.motor import campo, clima, sanidad
 from gandeiro.motor.animal import EstadoReproductivo, Salud, Vaca
 from gandeiro.motor.granja import Granja
 
@@ -31,6 +31,7 @@ FILTROS: dict[str, tuple[str, callable]] = {
     "secas": ("Secas", lambda g, v: not v.en_lactacion and v.partos > 0),
     "novillas": ("Novillas", lambda g, v: v.partos == 0),
     "cc": ("Condición mala", lambda g, v: v.cc < bio.CC_BAJA or (v.cc >= bio.CC_GORDA and v.partos > 0)),
+    "rcs": ("Células altas", lambda g, v: (v.rcs_conocida or 0) >= sanidad.LIMITE_RCS),
     "enfermas": ("Enfermas", lambda g, v: v.salud is not Salud.SANA),
 }
 
@@ -51,6 +52,7 @@ COLUMNAS_ORDEN = {
     "del": lambda g, v: -v.dias_en_leche,
     "partos": lambda g, v: -v.partos,
     "cc": lambda g, v: v.cc,
+    "rcs": lambda g, v: -(v.rcs_conocida or 0),
     "reproduccion": lambda g, v: (v.estado.value, -v.dias_gestacion),
 }
 
@@ -131,6 +133,7 @@ def tareas_semana(g: Granja) -> list[Tarea]:
                             f"El rebaño bebe más de {agua_max:.0f} l/semana: construye otro bebedero"))
     tareas.extend(_tareas_comida(g))
     tareas.extend(_tareas_campo(g))
+    tareas.extend(_tareas_sanidad(g))
     return sorted(tareas, key=lambda t: (t.prioridad, t.tipo, t.texto))
 
 
@@ -184,6 +187,50 @@ def _tareas_campo(g: Granja) -> list[Tarea]:
         if campo.puede_sembrar_maiz(g, parcela) and parcela.uso == "rastrojo":
             tareas.append(Tarea(Prioridad.AVISO, "siembra", f"Sembrar maíz en {parcela.nombre}",
                                 "Abril y mayo son los meses de siembra", parcela.id, "sembrar_maiz"))
+    return tareas
+
+
+def _tareas_sanidad(g: Granja) -> list[Tarea]:
+    S, est = sanidad, g.sanidad
+    tareas = []
+    sin_control = g.semana - est.ultimo_control if est.ultimo_control >= 0 else 999
+    if g.calidad:
+        ult = g.calidad[-1]
+        media_rcs, media_ufc = S.medias_movil(g)
+        if ult.rcs >= S.LIMITE_RCS or media_rcs >= S.LIMITE_RCS * 0.9:
+            tareas.append(Tarea(
+                Prioridad.URGENTE, "calidad", "Células altas en el tanque",
+                f"{ult.rcs:.0f} mil/ml esta semana, media {media_rcs:.0f} (límite 400): busca las vacas con un control",
+                None, "control_lechero" if sin_control > 2 else None))
+        if ult.ufc >= S.LIMITE_UFC or media_ufc >= S.LIMITE_UFC * 0.8:
+            tareas.append(Tarea(
+                Prioridad.IMPORTANTE, "calidad", "Bacterias altas en la leche",
+                f"{ult.ufc:.0f} mil/ml (límite 100): mejora la higiene del ordeño",
+                None, None if g.rutina_completa else "cambiar_rutina"))
+    if sin_control >= 8 and not any(t.accion == "control_lechero" for t in tareas):
+        tareas.append(Tarea(Prioridad.AVISO, "control", "Hacer un control lechero",
+                            "Mide las células de cada vaca y destapa las mastitis ocultas"
+                            if est.ultimo_control < 0 else f"El último fue hace {sin_control} semanas",
+                            None, "control_lechero"))
+    for v in g.rebano:
+        if (v.rcs_conocida or 0) >= S.LIMITE_RCS and v.en_lactacion and v.salud is Salud.SANA:
+            if v.cronica:
+                tareas.append(Tarea(Prioridad.IMPORTANTE, "celulas", f"Mastitis crónica en {v.nombre}",
+                                    "No respondió al tratamiento: sécala (el secado suele curarla) o véndela",
+                                    v.crotal, "secar", "vender_vaca"))
+            else:
+                tareas.append(Tarea(Prioridad.IMPORTANTE, "celulas", f"Células altas en {v.nombre}",
+                                    f"{v.rcs_conocida} mil/ml en el control: trátala, sécala o véndela",
+                                    v.crotal, "llamar_veterinario", "vender_vaca"))
+    faltan = est.proxima_campana - g.semana
+    if 0 < faltan <= 3:
+        tareas.append(Tarea(Prioridad.AVISO, "saneamiento",
+                            "Repetición del saneamiento" if est.retest else "Campaña de saneamiento",
+                            f"La veterinaria oficial viene en {faltan} semana{'s' if faltan > 1 else ''}: "
+                            "tuberculosis y brucelosis a todo el rebaño", None))
+    if S.inmovilizada(g):
+        tareas.append(Tarea(Prioridad.IMPORTANTE, "inmovilizada", "Explotación inmovilizada",
+                            f"{est.inmovilizada_hasta - g.semana} semanas sin vender animales para vida", None))
     return tareas
 
 

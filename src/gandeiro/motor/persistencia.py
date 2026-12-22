@@ -20,8 +20,9 @@ from gandeiro.motor.biologia import Cria
 from gandeiro.motor.eventos import EventoSimulacion
 from gandeiro.motor.granja import Granja, ResumenSemana, cargar_parametros
 from gandeiro.motor.infraestructura import Instalacion, Inventario, Parcela
+from gandeiro.motor.sanidad import Calidad, EstadoSanitario, primera_campana
 
-FORMATO = 3   # 2: condición corporal, celo, crías · 3: tiempo, campo, pastoreo y precios
+FORMATO = 4   # 2: celo y crías · 3: campo y clima · 4: sanidad y calidad de la leche
 
 
 class ErrorPartida(Exception):
@@ -56,7 +57,7 @@ def granja_a_dict(g: Granja) -> dict:
         "rebano": [_vaca_a_dict(v) for v in g.rebano],
         "historial": [
             {"semana": r.semana, "litros": r.litros, "ingresos": r.ingresos, "gastos": r.gastos,
-             "eventos": [_evento_a_dict(e) for e in r.eventos]}
+             "eventos": [_evento_a_dict(e) for e in r.eventos], "patrimonio": r.patrimonio}
             for r in g.historial
         ],
         "parcelas": [asdict(p) for p in g.parcelas],
@@ -68,6 +69,11 @@ def granja_a_dict(g: Granja) -> dict:
         "pastoreo": g.pastoreo,
         "compra_automatica": g.compra_automatica,
         "precios": dict(g.precios),
+        "rutina_completa": g.rutina_completa,
+        "plan_vacunal": g.plan_vacunal,
+        "bioseguridad": list(g.bioseguridad),
+        "sanidad": asdict(g.sanidad),
+        "calidad": [asdict(c) for c in g.calidad],
         "pendientes_gasto": g._pendientes_gasto,
         "pendientes_eventos": [_evento_a_dict(e) for e in g._pendientes_eventos],
         "rng": {"version": version, "estado": list(estado), "gauss": gauss},
@@ -112,7 +118,7 @@ def granja_desde_dict(d: dict) -> Granja:
             racion_alta=d["racion_alta"],
             precio_leche=d["precio_leche"],
             historial=[ResumenSemana(h["semana"], h["litros"], h["ingresos"], h["gastos"],
-                                     [_evento_desde_dict(e) for e in h["eventos"]])
+                                     [_evento_desde_dict(e) for e in h["eventos"]], h.get("patrimonio", 0.0))
                        for h in d["historial"]],
             rng=rng,
             parcelas=[Parcela(**_solo_campos(Parcela, p)) for p in d["parcelas"]],
@@ -123,7 +129,14 @@ def granja_desde_dict(d: dict) -> Granja:
             tiempo=d.get("tiempo", "nubes"),
             pastoreo=d.get("pastoreo", True),
             compra_automatica=d.get("compra_automatica", True),
+            rutina_completa=d.get("rutina_completa", False),
+            plan_vacunal=d.get("plan_vacunal", False),
+            bioseguridad=list(d.get("bioseguridad", [])),
+            sanidad=EstadoSanitario(**_solo_campos(EstadoSanitario, d.get("sanidad", {}))),
+            calidad=[Calidad(**_solo_campos(Calidad, c)) for c in d.get("calidad", [])],
         )
+        if g.sanidad.proxima_campana < 0:   # partidas anteriores a la fase 4
+            g.sanidad.proxima_campana = primera_campana(g)
         g.precios.update(d.get("precios", {}))
         # partidas anteriores a la fase 3: no tenían silo
         g.inventario.cantidades.setdefault("silo", 0.0)

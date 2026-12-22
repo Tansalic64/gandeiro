@@ -13,6 +13,7 @@ from gandeiro.interfaz.escena import Escena, dibujar_vaca
 from gandeiro.interfaz.formateador_eventos import formatear_evento
 from gandeiro.interfaz.gestion import GestionPanel
 from gandeiro.interfaz.paneles import PartidaPanel, RebanoPanel, TareasPanel, medidor_cc
+from gandeiro.interfaz.sanidade import ContasPanel, SanidadePanel
 from gandeiro.motor.animal import EstadoReproductivo
 from gandeiro.motor.consultas import Prioridad, tareas_semana
 from gandeiro.motor.granja import Granja
@@ -83,7 +84,10 @@ class App:
         self.rebano_panel = RebanoPanel(self.servicio, self._seleccionar, self._anotar)
         self.tareas_panel = TareasPanel(self.servicio, self._seleccionar, self._anotar, self.abrir_gestion)
         self.partida_panel = PartidaPanel(lambda: self.granja, self.cambiar_granja, self._anotar)
-        self.paneles = [self.rebano_panel, self.tareas_panel, self.partida_panel, self.gestion]
+        self.sanidade_panel = SanidadePanel(self.servicio, self._seleccionar, self._anotar)
+        self.contas_panel = ContasPanel()
+        self.paneles = [self.rebano_panel, self.tareas_panel, self.partida_panel, self.gestion,
+                        self.sanidade_panel, self.contas_panel]
         self._crear_botones()
 
     # ------------------------------------------------------------ partida
@@ -91,7 +95,7 @@ class App:
         """Sustituye la partida en curso (al cargar o empezar una nueva)."""
         self.granja = granja
         self.servicio.granja = granja
-        for panel in (self.rebano_panel, self.tareas_panel):
+        for panel in (self.rebano_panel, self.tareas_panel, self.sanidade_panel):
             panel.servicio = self.servicio
         self.escena = Escena(granja)
         self.sel = granja.rebano[0]
@@ -200,14 +204,18 @@ class App:
                   lambda: "Secas: controlada" if g.racion_secas_controlada else "Secas: libre",
                   lambda: self._anotar(self.servicio.cambiar_racion_secas()),
                   (88, 120, 160) if not g.racion_secas_controlada else (60, 140, 120), tam=13),
-            Boton(pygame.Rect(904, 22, 80, 38), lambda: "Rebaño",
+            Boton(pygame.Rect(758, 22, 76, 38), lambda: "Rebaño",
                   lambda: self._alternar(self.rebano_panel), (238, 242, 236), tam=13),
-            Boton(pygame.Rect(990, 22, 80, 38), lambda: "Tarefas",
+            Boton(pygame.Rect(840, 22, 76, 38), lambda: "Tarefas",
                   lambda: self._alternar(self.tareas_panel), (238, 242, 236), tam=13,
                   contador=self._pendientes),
-            Boton(pygame.Rect(1076, 22, 80, 38), lambda: "Granxa",
+            Boton(pygame.Rect(922, 22, 76, 38), lambda: "Granxa",
                   lambda: self._alternar(self.gestion), (238, 242, 236), tam=13),
-            Boton(pygame.Rect(1162, 22, 80, 38), lambda: "Partida",
+            Boton(pygame.Rect(1004, 22, 76, 38), lambda: "Sanidade",
+                  lambda: self._alternar(self.sanidade_panel), (238, 242, 236), tam=13),
+            Boton(pygame.Rect(1086, 22, 76, 38), lambda: "Contas",
+                  lambda: self._alternar(self.contas_panel), (238, 242, 236), tam=13),
+            Boton(pygame.Rect(1168, 22, 76, 38), lambda: "Partida",
                   lambda: self._alternar(self.partida_panel), (238, 242, 236), tam=13),
             Boton(pygame.Rect(PANEL_X, 688, PANEL_W, 56), lambda: "Avanzar semana",
                   self.avanzar, T.TOXO, grande=True),
@@ -352,28 +360,16 @@ class App:
         tarjeta(s, barra, radio=20)
         T.texto(s, "Gandeiro", (36, 16), 34, T.TINTA, True)
         T.texto(s, "O Relevo", (200, 32), 16, T.TOXO_OSCURO, True)
-        x = 296
-        for titulo, valor, ancho in (("Semana", f"{g.semana}  ·  {T.fecha_gl(g.fecha)}", 200),
+        x = 288
+        for titulo, valor, ancho in (("Semana", f"{g.semana}  ·  {T.fecha_gl(g.fecha)}", 190),
                                      ("Leite", f"{g.precio_leche:.3f} €/l".replace(".", ","), 120)):
             T.texto(s, titulo, (x, 18), 12, T.TINTA_SUAVE, True)
             T.texto(s, valor, (x, 34), 20, T.TINTA, True)
             x += ancho
-        T.texto(s, "Saldo", (628, 18), 12, T.TINTA_SUAVE, True)
+        T.texto(s, "Saldo", (600, 18), 12, T.TINTA_SUAVE, True)
         color = T.TINTA if self.saldo_visible >= 0 else T.ROJO
-        T.texto(s, T.euros(self.saldo_visible), (628, 32), 24, color, True)
-        # evolución del saldo
-        zona = pygame.Rect(770, 22, 120, 40)
-        pygame.draw.rect(s, (238, 246, 232), zona, border_radius=10)
-        datos = self.saldos[-26:]
-        if len(datos) > 1:
-            lo, hi = min(datos), max(datos)
-            rango = hi - lo or 1
-            pts = [(zona.x + 8 + i * (zona.w - 16) / (len(datos) - 1),
-                    zona.bottom - 6 - (v - lo) / rango * (zona.h - 12)) for i, v in enumerate(datos)]
-            pygame.draw.lines(s, T.VERDE_OK, False, pts, 3)
-            pygame.draw.circle(s, T.VERDE_OK, pts[-1], 4)
-        else:
-            T.texto(s, "saldo", zona.center, 12, T.TINTA_SUAVE, ancla="center")
+        T.texto(s, T.euros(self.saldo_visible), (600, 32), 24, color, True)
+        # la evolución del saldo está ahora en el panel «Contas»
 
     def _toast(self, s):
         if not self.toast:
@@ -412,7 +408,8 @@ class App:
         filas = (("Edad", f"{v.edad_dias / 365:.1f} años"), ("Partos", str(v.partos)),
                  ("Condición corporal", None),
                  ("Días en leche", str(v.dias_en_leche) if v.en_lactacion else "—"),
-                 ("Reproducción", v.estado.value), ("Celo", "detectado" if v.celo_detectado() else "—"))
+                 ("Reproducción", v.estado.value),
+                 ("Células (control)", "—" if v.rcs_conocida is None else f"{v.rcs_conocida} mil"))
         for i, (k, val) in enumerate(filas):
             cx = r.x + 16 + (i % 3) * 124
             cy = r.y + 124 + (i // 3) * 34
@@ -420,7 +417,7 @@ class App:
             if val is None:
                 medidor_cc(s, v.cc, pygame.Rect(cx + 2, cy + 21, 92, 6))
             else:
-                color = (214, 92, 132) if k == "Celo" and v.celo_detectado() else T.TINTA
+                color = T.ROJO if k.startswith("Células") and (v.rcs_conocida or 0) >= 400 else T.TINTA
                 T.texto(s, val, (cx, cy + 14), 16, color, True)
         # barra de progreso reproductivo
         barra = pygame.Rect(r.x + 16, r.y + 198, r.w - 32, 22)

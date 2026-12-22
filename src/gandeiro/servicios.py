@@ -50,6 +50,21 @@ class PartidaService:
     def cambiar_compra_automatica(self, _ref: str | None = None) -> str:
         return self.granja.cambiar_compra_automatica()
 
+    def control_lechero(self, _ref: str | None = None) -> str:
+        return self.granja.control_lechero()
+
+    def cambiar_rutina(self, _ref: str | None = None) -> str:
+        return self.granja.cambiar_rutina()
+
+    def cambiar_plan_vacunal(self, _ref: str | None = None) -> str:
+        return self.granja.cambiar_plan_vacunal()
+
+    def comprar_bioseguridad(self, clave: str) -> str:
+        return self.granja.comprar_bioseguridad(clave)
+
+    def vender_vaca(self, crotal: str) -> str:
+        return self.granja.vender_vaca(crotal)
+
     def comprar_parcela(self, parcela_id: str) -> str:
         return self.granja.comprar_parcela(parcela_id)
 

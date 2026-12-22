@@ -76,6 +76,18 @@ class PanelModal:
     def cerrar(self) -> None:
         self.visible = False
 
+    # acciones irreversibles: el primer clic arma, el segundo (antes de 3 s) ejecuta
+    def armado(self, clave: str) -> bool:
+        marca = getattr(self, "_armado", None)
+        return bool(marca and marca[0] == clave and time.monotonic() - marca[1] < 3)
+
+    def confirmar(self, clave: str) -> bool:
+        if self.armado(clave):
+            self._armado = None
+            return True
+        self._armado = (clave, time.monotonic())
+        return False
+
     def rueda(self, dy: int) -> None:  # noqa: B027 - opcional en subclases
         pass
 
@@ -137,15 +149,15 @@ def pastilla(s, texto, pos, color, tam=11, ancla="midleft") -> pygame.Rect:
 class RebanoPanel(PanelModal):
     titulo = "O rebaño"
     COLS = (  # clave de orden, título, x relativa, ancho
-        ("nombre", "Vaca", 0, 190),
-        (None, "Crotal", 190, 116),
-        ("estado", "Estado", 306, 104),
-        ("leche", "Litros/día", 410, 80),
-        ("del", "Días leche", 490, 78),
-        ("partos", "Partos", 568, 52),
-        ("cc", "Condición", 620, 110),
-        ("reproduccion", "Reproducción", 730, 174),
-        (None, "Acciones", 910, 186),
+        ("nombre", "Vaca", 0, 170),
+        ("estado", "Estado", 170, 98),
+        ("leche", "Litros", 268, 66),
+        ("del", "Días leche", 334, 76),
+        ("partos", "Partos", 410, 50),
+        ("cc", "Condición", 460, 100),
+        ("rcs", "Células", 560, 76),
+        ("reproduccion", "Reproducción", 640, 200),
+        (None, "Acciones", 852, 230),
     )
     ALTO_FILA = 30
 
@@ -168,6 +180,8 @@ class RebanoPanel(PanelModal):
 
     def _accion(self, metodo: str, crotal: str):
         def f():
+            if metodo == "vender_vaca" and not self.confirmar("v" + crotal):
+                return None
             msg = getattr(self.servicio, metodo)(crotal)
             self.anotar(msg)
             return msg
@@ -251,27 +265,33 @@ class RebanoPanel(PanelModal):
             x0, cy = tabla.x + 14, fila.centery
             dibujar_vaca(s, x0 + 14, cy + 11, v.raza, True, 0, False, 0.38)
             T.texto(s, v.nombre, (x0 + 34, cy), 14, T.TINTA, True, ancla="midleft")
-            T.texto(s, "RG" if v.raza == "Rubia Galega" else "Fr", (x0 + 150, cy), 11, T.TINTA_SUAVE, True,
+            T.texto(s, "RG" if v.raza == "Rubia Galega" else "Fr", (x0 + 140, cy), 11, T.TINTA_SUAVE, True,
                     ancla="midleft")
-            T.texto(s, v.crotal, (x0 + 190, cy), 11, T.TINTA_SUAVE, ancla="midleft")
-            pastilla(s, v.etiqueta, (x0 + 306, cy), COLOR_ESTADO.get(v.etiqueta, T.ROJO))
+            pastilla(s, v.etiqueta, (x0 + 170, cy), COLOR_ESTADO.get(v.etiqueta, T.ROJO))
             litros = v.leche_diaria(p["produccion_305d_kg"], g.racion_alta)
-            T.texto(s, f"{litros:.1f}" if v.en_lactacion else "—", (x0 + 410, cy), 14, T.TINTA, True,
+            T.texto(s, f"{litros:.1f}" if v.en_lactacion else "—", (x0 + 268, cy), 14, T.TINTA, True,
                     ancla="midleft")
-            T.texto(s, str(v.dias_en_leche) if v.en_lactacion else "—", (x0 + 490, cy), 14, T.TINTA,
+            T.texto(s, str(v.dias_en_leche) if v.en_lactacion else "—", (x0 + 334, cy), 14, T.TINTA,
                     ancla="midleft")
-            T.texto(s, str(v.partos), (x0 + 568, cy), 14, T.TINTA, ancla="midleft")
-            medidor_cc(s, v.cc, pygame.Rect(x0 + 620, cy - 3, 60, 6))
-            self._reproduccion(s, g, v, pygame.Rect(x0 + 730, cy - 9, 166, 18))
-            bx = x0 + 910
-            for etiqueta, metodo, color, activo in (
-                ("IA", "inseminar", ROSA_FUERTE, g.puede_inseminar(v.crotal)),
-                ("Secar", "secar", T.AZUL, v.en_lactacion),
-                ("Vet", "llamar_veterinario", T.VERDE_OK, True),
+            T.texto(s, str(v.partos), (x0 + 410, cy), 14, T.TINTA, ancla="midleft")
+            medidor_cc(s, v.cc, pygame.Rect(x0 + 460, cy - 3, 54, 6))
+            if v.rcs_conocida is None:
+                T.texto(s, "—", (x0 + 560, cy), 13, (170, 180, 170), ancla="midleft")
+            else:
+                alto = v.rcs_conocida >= 400
+                T.texto(s, f"{v.rcs_conocida}", (x0 + 560, cy), 13, T.ROJO if alto else T.TINTA, alto,
+                        ancla="midleft")
+            self._reproduccion(s, g, v, pygame.Rect(x0 + 640, cy - 9, 196, 18))
+            bx = x0 + 852
+            for etiqueta, metodo, color, activo, w in (
+                ("IA", "inseminar", ROSA_FUERTE, g.puede_inseminar(v.crotal), 40),
+                ("Secar", "secar", T.AZUL, v.en_lactacion, 54),
+                ("Vet", "llamar_veterinario", T.VERDE_OK, True, 40),
+                ("Vender", "vender_vaca", T.TOXO, True, 72),
             ):
-                w = 46 if etiqueta != "Secar" else 62
-                self.boton(s, pygame.Rect(bx, cy - 11, w, 22), etiqueta, color,
-                           self._accion(metodo, v.crotal), raton, activo, tam=11)
+                armado = metodo == "vender_vaca" and self.armado("v" + v.crotal)
+                self.boton(s, pygame.Rect(bx, cy - 11, w, 22), "¿Seguro?" if armado else etiqueta,
+                           T.ROJO if armado else color, self._accion(metodo, v.crotal), raton, activo, tam=11)
                 bx += w + 6
         s.set_clip(clip)
         # indicador de desplazamiento
@@ -329,6 +349,15 @@ class TareasPanel(PanelModal):
             return msg
         return f
 
+    def _vender(self, crotal):
+        def f():
+            if not self.confirmar("v" + crotal):
+                return None
+            msg = self.servicio.vender_vaca(crotal)
+            self.anotar(msg)
+            return msg
+        return f
+
     def _ver(self, g, crotal):
         def f():
             self.seleccionar(g.buscar(crotal))
@@ -376,6 +405,7 @@ class TareasPanel(PanelModal):
             if t.accion:
                 verbo = {"llamar_veterinario": "Tratar", "secar": "Secar", "inseminar": "Inseminar",
                          "cambiar_racion_secas": "Controlar", "sembrar_maiz": "Sembrar",
+                         "control_lechero": "Control", "cambiar_rutina": "Mejorar",
                          "ensilar": "Cosechar" if t.tipo == "cosecha" else "Ensilar"}[t.accion]
                 self.boton(s, b1, verbo,
                            {"secar": T.AZUL, "inseminar": ROSA_FUERTE, "sembrar_maiz": T.TOXO,
@@ -385,7 +415,11 @@ class TareasPanel(PanelModal):
                 self.boton(s, b1, "Comprar", T.TOXO, self._stock, raton)
             elif t.tipo == "agua":
                 self.boton(s, b1, "Construir", T.TOXO, self._stock, raton)
-            if t.crotal in crotales:
+            if t.alternativa == "vender_vaca":
+                armado = self.armado("v" + t.crotal)
+                self.boton(s, pygame.Rect(r.right - 62, r.y + 12, 50, 30), "¿Sí?" if armado else "Vender",
+                           T.ROJO if armado else T.TOXO, self._vender(t.crotal), raton, tam=11)
+            elif t.crotal in crotales:
                 self.boton(s, pygame.Rect(r.right - 62, r.y + 12, 50, 30), "Ver", (238, 242, 236),
                            self._ver(g, t.crotal), raton)
         if len(tareas) > caben:

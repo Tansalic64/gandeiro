@@ -49,6 +49,11 @@ class Vaca:
     dias_ciclo: int = 0          # días desde el último celo (cuenta solo si cicla)
     en_celo: bool = False        # está en celo durante la semana en curso
     celo_visible: bool = False   # el celo se ha detectado (los silentes no se ven)
+    # fase 4: salud de la ubre
+    rcs: float = 150.0               # células somáticas (miles/ml) en su leche
+    subclinica: bool = False         # mastitis oculta: sin síntomas, células altas
+    rcs_conocida: int | None = None  # valor medido en el último control lechero
+    cronica: bool = False            # no respondió al tratamiento: secar o vender
 
     # ---- reloj biológico -------------------------------------------------
     def avanzar_dias(self, dias: int) -> None:
