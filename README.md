@@ -32,7 +32,7 @@ ejecutable que funciona en cualquier Windows 10/11 sin instalar Python.
 | `Tab` | Siguiente vaca |
 | `R` / «Rebaño» | Tabla del rebaño con filtros, orden y acciones por vaca |
 | `T` / «Tarefas» | Tareas de la semana por prioridad y calendario de 8 semanas |
-| `G` / «Granxa» | Parcelas, instalaciones e inventario |
+| `G` / «Granxa» | Almacén, pastoreo, compras, parcelas (ensilar, maíz) e instalaciones |
 | `F9` / «Partida» | Guardar, cargar o empezar una partida nueva |
 | `F5` | Guardado rápido en «Partida 1» |
 | `Esc` | Cierra el panel abierto (o sale del juego, con autoguardado) |
@@ -52,6 +52,24 @@ ejecutable que funciona en cualquier Windows 10/11 sin instalar Python.
   Criar cuesta dinero durante dos años, pero hace crecer el rebaño.
 - **Agua**: los bebederos se rellenan solos; si el rebaño crece más de lo que cubren, hay que
   construir otro.
+
+## El campo y las estaciones
+
+- **Tiempo semanal gallego**: sol, nubes, chuvia, onda de calor o xeada, con probabilidades
+  según la estación. Se ve en la granja (lluvia, escarcha, colores de cada estación) y en la
+  etiqueta de arriba a la izquierda.
+- **Raciones en kilos**: cada vaca come pienso (kg) y forraje (kg de materia seca). El forraje
+  sale primero del prado (pastoreo, de marzo a noviembre), luego del silo y por último del
+  forraje comprado. Si algo se acaba, la compra automática lo repone con un 20 % de recargo
+  (se puede desactivar).
+- **Precios de mercado**: el forraje es caro en invierno y barato en verano; compensa llenar el
+  almacén antes del invierno.
+- **Parcelas**: el prado crece mucho en primavera, poco en verano si no llueve y casi nada en
+  invierno. Ensila la hierba cuando pase la marca (1.800 kg MS/ha). El maíz se siembra en
+  abril o mayo, tarda unas 20 semanas y hay que cosecharlo antes de diciembre. Con lluvia no se
+  puede segar ni cosechar. Tras el maíz queda rastrojo, que en marzo vuelve a ser prado.
+- **Comprar tierra** cuesta mucho, pero reduce el forraje que hay que comprar; se amortiza en
+  unos 5-6 años.
 
 ## Partidas guardadas
 

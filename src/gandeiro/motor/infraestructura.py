@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 
-RECURSOS = ("pienso", "heno", "agua")
+RECURSOS = ("pienso", "heno", "silo", "agua")   # kg de pienso, kg MS de forraje, litros de agua
 TIPOS_INSTALACION = ("corral", "pasto", "almacen", "bebedero")
 
 
@@ -16,6 +16,15 @@ class Parcela:
     superficie_ha: float
     comprada: bool = False
     instalaciones: list[str] = field(default_factory=list)
+    # fase 3: uso del terreno
+    uso: str = "prado"            # prado | maiz | rastrojo
+    biomasa: float = 1500.0       # kg de materia seca por hectárea disponibles en el prado
+    maiz_progreso: float = 0.0    # 0 = recién sembrado, 1 = listo para cosechar
+    maiz_calidad: float = 1.0     # baja con calor o si se cosecha tarde
+
+    @property
+    def nombre_uso(self) -> str:
+        return {"prado": "Prado", "maiz": "Maíz", "rastrojo": "Rastrojo"}[self.uso]
 
 
 @dataclass
@@ -59,7 +68,7 @@ class Inventario:
 def parcelas_iniciales() -> list[Parcela]:
     return [
         Parcela("base", "A Casa", 0.0, 2.0, comprada=True,
-                instalaciones=["corral", "pasto", "almacen", "bebedero"]),
+                instalaciones=["corral", "pasto", "almacen", "bebedero"], biomasa=2200.0),
         Parcela("norte", "O Agro do Norte", 12_000.0, 1.5),
         Parcela("leste", "A Veiga", 18_000.0, 2.0),
         Parcela("sur", "O Souto", 25_000.0, 3.0),
@@ -76,7 +85,8 @@ def instalaciones_iniciales() -> list[Instalacion]:
 
 
 def inventario_inicial() -> Inventario:
+    """Pienso en kg, heno y silo en kg de materia seca, agua en litros."""
     return Inventario(
-        cantidades={"pienso": 1_000.0, "heno": 800.0, "agua": 5_000.0},
-        capacidades={"pienso": 2_000.0, "heno": 2_000.0, "agua": 5_000.0},
+        cantidades={"pienso": 4_000.0, "heno": 6_000.0, "silo": 30_000.0, "agua": 5_000.0},
+        capacidades={"pienso": 8_000.0, "heno": 20_000.0, "silo": 60_000.0, "agua": 5_000.0},
     )

@@ -341,6 +341,7 @@ class TareasPanel(PanelModal):
 
     def contenido(self, s, g, raton):
         tareas = tareas_semana(g)
+        crotales = {v.crotal for v in g.rebano}
         izq = pygame.Rect(86, 166, 520, 540)
         pygame.draw.rect(s, (250, 252, 248), izq, border_radius=16)
         pygame.draw.rect(s, (218, 227, 215), izq, 1, border_radius=16)
@@ -374,15 +375,17 @@ class TareasPanel(PanelModal):
                 continue
             if t.accion:
                 verbo = {"llamar_veterinario": "Tratar", "secar": "Secar", "inseminar": "Inseminar",
-                         "cambiar_racion_secas": "Controlar"}[t.accion]
+                         "cambiar_racion_secas": "Controlar", "sembrar_maiz": "Sembrar",
+                         "ensilar": "Cosechar" if t.tipo == "cosecha" else "Ensilar"}[t.accion]
                 self.boton(s, b1, verbo,
-                           {"secar": T.AZUL, "inseminar": ROSA_FUERTE}.get(t.accion, T.VERDE_OK),
+                           {"secar": T.AZUL, "inseminar": ROSA_FUERTE, "sembrar_maiz": T.TOXO,
+                            "ensilar": (92, 170, 70)}.get(t.accion, T.VERDE_OK),
                            self._hacer(t), raton)
             elif t.tipo == "stock":
                 self.boton(s, b1, "Comprar", T.TOXO, self._stock, raton)
             elif t.tipo == "agua":
                 self.boton(s, b1, "Construir", T.TOXO, self._stock, raton)
-            if t.crotal:
+            if t.crotal in crotales:
                 self.boton(s, pygame.Rect(r.right - 62, r.y + 12, 50, 30), "Ver", (238, 242, 236),
                            self._ver(g, t.crotal), raton)
         if len(tareas) > caben:

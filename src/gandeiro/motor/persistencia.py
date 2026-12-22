@@ -21,7 +21,7 @@ from gandeiro.motor.eventos import EventoSimulacion
 from gandeiro.motor.granja import Granja, ResumenSemana, cargar_parametros
 from gandeiro.motor.infraestructura import Instalacion, Inventario, Parcela
 
-FORMATO = 2   # 2: condición corporal, ciclo estral, crías y ración de secas
+FORMATO = 3   # 2: condición corporal, celo, crías · 3: tiempo, campo, pastoreo y precios
 
 
 class ErrorPartida(Exception):
@@ -64,6 +64,10 @@ def granja_a_dict(g: Granja) -> dict:
         "inventario": asdict(g.inventario),
         "racion_secas_controlada": g.racion_secas_controlada,
         "crias_pendientes": [asdict(c) for c in g.crias_pendientes],
+        "tiempo": g.tiempo,
+        "pastoreo": g.pastoreo,
+        "compra_automatica": g.compra_automatica,
+        "precios": dict(g.precios),
         "pendientes_gasto": g._pendientes_gasto,
         "pendientes_eventos": [_evento_a_dict(e) for e in g._pendientes_eventos],
         "rng": {"version": version, "estado": list(estado), "gauss": gauss},
@@ -116,7 +120,14 @@ def granja_desde_dict(d: dict) -> Granja:
             inventario=Inventario(**_solo_campos(Inventario, d["inventario"])),
             racion_secas_controlada=d.get("racion_secas_controlada", False),
             crias_pendientes=[Cria(**_solo_campos(Cria, c)) for c in d.get("crias_pendientes", [])],
+            tiempo=d.get("tiempo", "nubes"),
+            pastoreo=d.get("pastoreo", True),
+            compra_automatica=d.get("compra_automatica", True),
         )
+        g.precios.update(d.get("precios", {}))
+        # partidas anteriores a la fase 3: no tenían silo
+        g.inventario.cantidades.setdefault("silo", 0.0)
+        g.inventario.capacidades.setdefault("silo", 60_000.0)
         g._pendientes_gasto = d.get("pendientes_gasto", 0.0)
         g._pendientes_eventos = [_evento_desde_dict(e) for e in d.get("pendientes_eventos", [])]
     except (KeyError, TypeError, ValueError) as exc:

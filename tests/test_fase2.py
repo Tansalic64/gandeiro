@@ -165,7 +165,7 @@ def test_partida_de_la_fase_1_se_abre(tmp_path):
     for v in d["rebano"]:
         for clave in ("cc", "dias_ciclo", "en_celo", "celo_visible"):
             v.pop(clave)
-    for clave in ("probabilidad_celo_visible", "precio_ternera", "precio_recursos"):
+    for clave in ("probabilidad_celo_visible", "precio_ternera"):
         d["params"].pop(clave)
     g = persistencia.granja_desde_dict(d)
     assert g.rebano[0].cc == 3.0 and g.params["precio_ternera"] == 140.0

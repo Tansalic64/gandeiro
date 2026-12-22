@@ -9,6 +9,7 @@ from datetime import date, timedelta
 from importlib import resources
 
 from gandeiro.motor import biologia as bio
+from gandeiro.motor import campo, clima
 from gandeiro.motor.animal import EstadoReproductivo, Salud, Vaca
 from gandeiro.motor.eventos import EventoSimulacion
 from gandeiro.motor.infraestructura import (
@@ -60,6 +61,12 @@ class Granja:
     inventario: Inventario = field(default_factory=inventario_inicial)
     racion_secas_controlada: bool = False
     crias_pendientes: list[bio.Cria] = field(default_factory=list)
+    # fase 3: tiempo de la semana en curso, manejo del pasto y mercado
+    tiempo: str = "nubes"
+    pastoreo: bool = True
+    compra_automatica: bool = True
+    precios: dict[str, float] = field(default_factory=lambda: dict(campo.PRECIO_BASE))
+    ultimo_consumo: dict[str, float] = field(default_factory=dict)
     _pendientes_gasto: float = 0.0
     _pendientes_eventos: list[EventoSimulacion] = field(default_factory=list)
 
@@ -90,6 +97,8 @@ class Granja:
                      precio_leche=params["precio_leche_eur_litro"])
         for v in rebano:   # celos de la primera semana
             bio.avanzar_ciclo(v, params, rng)
+        granja.tiempo = clima.sortear_tiempo(granja.fecha, rng)
+        campo.actualizar_precios(granja)
         return granja
 
     # ---- consultas -------------------------------------------------------
@@ -146,8 +155,9 @@ class Granja:
         self.instalaciones.append(instalacion)
         parcela.instalaciones.append(tipo)
         if tipo == "almacen":
-            self.inventario.capacidades["pienso"] += instalacion.capacidad
-            self.inventario.capacidades["heno"] += instalacion.capacidad
+            self.inventario.capacidades["pienso"] += 4_000.0
+            self.inventario.capacidades["heno"] += 10_000.0
+            self.inventario.capacidades["silo"] = self.inventario.capacidad("silo") + 40_000.0
         elif tipo == "bebedero":
             self.inventario.capacidades["agua"] += instalacion.capacidad
         return f"Construido {instalacion.nombre} en {parcela.nombre}."
@@ -155,8 +165,10 @@ class Granja:
     def comprar_recurso(self, recurso: str, cantidad: float, precio_unidad: float | None = None) -> str:
         if recurso not in self.inventario.cantidades or cantidad <= 0:
             return "Recurso o cantidad no válidos."
-        if precio_unidad is None:   # €/kg de pienso y heno, €/litro de agua
-            precio_unidad = self.params.get("precio_recursos", {}).get(recurso, 0.35)
+        if recurso == "silo":
+            return "El silo no se compra: se llena ensilando hierba o maíz de tus parcelas."
+        if precio_unidad is None:   # precio de mercado de esta semana
+            precio_unidad = self.precios.get(recurso, campo.PRECIO_BASE.get(recurso, 0.35))
         coste = cantidad * precio_unidad
         if self.dinero < coste:
             return "No hay dinero suficiente para comprar ese recurso."
@@ -209,6 +221,23 @@ class Granja:
             return "Secas con ración controlada: no engordarán antes del parto."
         return "Secas con ración libre: cuidado, engordan."
 
+    # ---- campo ------------------------------------------------------------
+    def ensilar(self, parcela_id: str) -> str:
+        return campo.ensilar(self, parcela_id)
+
+    def sembrar_maiz(self, parcela_id: str) -> str:
+        return campo.sembrar_maiz(self, parcela_id)
+
+    def cambiar_pastoreo(self, _ref: str | None = None) -> str:
+        self.pastoreo = not self.pastoreo
+        return "Las vacas salen a pastar cuando el tiempo lo permite." if self.pastoreo \
+            else "Las vacas se quedan en la nave: todo el forraje sale del silo y del heno."
+
+    def cambiar_compra_automatica(self, _ref: str | None = None) -> str:
+        self.compra_automatica = not self.compra_automatica
+        return ("Compra automática activada: si falta comida se compra con un 20 % de recargo."
+                if self.compra_automatica else "Compra automática desactivada: si falta comida, el rebaño lo notará.")
+
     # ---- crías -----------------------------------------------------------
     def _cria(self, cria_id: str) -> bio.Cria | None:
         return next((c for c in self.crias_pendientes if c.id == cria_id), None)
@@ -251,43 +280,66 @@ class Granja:
         self.inventario.cantidades["agua"] = max(0.0, disponible - bebida)
         self.inventario.cantidades["agua"] = min(capacidad_agua, self.inventario.cantidades["agua"])
         necesidades["agua"] = max(0.0, necesidades["agua"] - bebida)
-        for v in self.rebano:
-            necesidades["pienso"] += 7 * (1.0 if v.en_lactacion else 0.7 if v.partos else 0.6)
-            necesidades["heno"] += 7 * (0.5 if v.en_lactacion else 1.0 if v.partos else 0.8)
-        faltas = {recurso: self.inventario.consumir(recurso, cantidad)
-                  for recurso, cantidad in necesidades.items()}
-        penalizacion = 1.0
+        # ---- alimentación en kg: pasto -> silo -> heno, y pienso aparte
+        nec = campo.necesidades_semana(self)
+        pasto = 0.0
+        if self.pastoreo and clima.se_puede_pastar(self.fecha, self.tiempo):
+            pasto = campo.pastar(self, nec.forraje_pastable)
+        resto = nec.forraje - pasto
+        silo_antes = self.inventario.cantidad("silo")
+        falta_forraje = self.inventario.consumir("silo", resto)
+        de_silo = silo_antes - self.inventario.cantidad("silo")
+        falta_forraje = self.inventario.consumir("heno", falta_forraje)
+        de_heno = resto - de_silo - falta_forraje
+        falta_pienso = self.inventario.consumir("pienso", nec.pienso)
+        faltas = {"pienso": falta_pienso, "heno": falta_forraje, "agua": necesidades["agua"]}
+        compras = []
+        if self.compra_automatica:
+            recargo = p.get("recargo_compra_urgente", 1.2)
+            for recurso in ("heno", "pienso"):
+                if faltas[recurso] > 0:
+                    coste = faltas[recurso] * self.precios[recurso] * recargo
+                    if self.dinero - gastos >= coste:
+                        gastos += coste
+                        compras.append((recurso, faltas[recurso], coste))
+                        faltas[recurso] = 0.0
+        if compras:
+            texto = " y ".join(f"{kg / 1000:.1f} t de {r}" for r, kg, _ in compras)
+            total = sum(c for *_, c in compras)
+            eventos.append(EventoSimulacion(
+                tipo="compra", categoria="financiero", impacto_economico=-total,
+                mensaje=f"Compra urgente de {texto} con recargo ({total:.0f} €).",
+                metadata={"compras": [[r, kg] for r, kg, _ in compras]}))
+        self.ultimo_consumo = {"pasto": pasto, "silo": de_silo, "heno": de_heno,
+                               "pienso": nec.pienso - falta_pienso,
+                               "compra": sum(kg for _, kg, _ in compras)}
+
+        penalizacion = clima.factor_leche(self.tiempo)
         falta_comida = False
+        nombres = {"pienso": "pienso", "heno": "forraje", "agua": "agua"}
         for recurso, falta in faltas.items():
             if falta > 0:
                 penalizacion *= {"pienso": 0.75, "heno": 0.85, "agua": 0.65}[recurso]
                 if recurso in ("pienso", "heno"):
                     falta_comida = True
-                eventos.append(
-                    EventoSimulacion(
-                        tipo="falta_recurso",
-                        categoria="produccion",
-                        mensaje=f"Falta {recurso}: la producción se verá afectada esta semana.",
-                        impacto_economico=0.0,
-                        metadata={"recurso": recurso, "cantidad": falta},
-                    )
-                )
+                eventos.append(EventoSimulacion(
+                    tipo="falta_recurso", categoria="produccion", impacto_economico=0.0,
+                    mensaje=f"Falta {nombres[recurso]}: la producción se verá afectada esta semana.",
+                    metadata={"recurso": recurso, "cantidad": falta}))
 
         for _ in range(7):
             for v in self.rebano:
                 litros = v.leche_diaria(p["produccion_305d_kg"], self.racion_alta) * penalizacion
                 if v.leche_vendible():
                     litros_vendidos += litros
+                # cama, minerales, luz, gasóleo...: la comida ya se pagó al comprarla
+                otros = p.get("otros_costes_dia", {"lactacion": 1.4, "seca": 0.8, "novilla": 0.6})
                 if v.en_lactacion:
-                    gastos += p["coste_racion_dia"]["lactacion"]
-                    if self.racion_alta:
-                        gastos += p["extra_racion_alta_dia"]
-                elif v.estado is EstadoReproductivo.NOVILLA and v.partos == 0:
-                    gastos += p["coste_racion_dia"]["novilla"]
-                elif self.racion_secas_controlada:
-                    gastos += p.get("coste_racion_secas_controlada_dia", 2.6)
+                    gastos += otros["lactacion"]
+                elif v.partos == 0:
+                    gastos += otros["novilla"]
                 else:
-                    gastos += p["coste_racion_dia"]["seca"]
+                    gastos += otros["seca"]
                 v.avanzar_dias(1)
 
         for v in self.rebano:
@@ -367,7 +419,8 @@ class Granja:
 
     def _fase_salud(self, p: dict, eventos: list[EventoSimulacion]) -> None:
         for v in self.rebano:
-            if v.en_lactacion and v.salud is Salud.SANA and self.rng.random() < p["riesgo_mastitis_semana"]:
+            riesgo = p["riesgo_mastitis_semana"] * clima.factor_mastitis(self.tiempo)
+            if v.en_lactacion and v.salud is Salud.SANA and self.rng.random() < riesgo:
                 v.salud = Salud.MASTITIS
                 eventos.append(
                     EventoSimulacion(
@@ -427,10 +480,22 @@ class Granja:
         self._fase_salud(p, eventos)
         self._fase_celos(p, eventos)
 
+        for aviso in campo.crecer_campo(self, self.fecha, self.tiempo):
+            eventos.append(EventoSimulacion(tipo="campo", categoria="produccion", mensaje=aviso))
+
         self.precio_leche = min(0.62, max(0.44, self.precio_leche + self.rng.uniform(-0.006, 0.006)))
         ingresos += litros_vendidos * self.precio_leche
         self.dinero += ingresos - gastos
         self.semana += 1
+        # tiempo y precios de la semana que empieza
+        self.tiempo = clima.sortear_tiempo(self.fecha, self.rng)
+        campo.actualizar_precios(self)
+        if self.tiempo == "calor":
+            eventos.append(EventoSimulacion(tipo="clima", categoria="produccion",
+                                            mensaje="Previsión: onda de calor. Bajará la leche y el maíz sufre."))
+        elif self.tiempo == "xeada":
+            eventos.append(EventoSimulacion(tipo="clima", categoria="produccion",
+                                            mensaje="Previsión: xeadas. El prado no crece y no se puede pastar."))
         self._pendientes_eventos = []
         resumen = ResumenSemana(self.semana, litros_vendidos, ingresos, gastos, eventos)
         self.historial.append(resumen)

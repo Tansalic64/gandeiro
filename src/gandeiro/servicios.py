@@ -38,6 +38,18 @@ class PartidaService:
     def vender_ternera(self, cria_id: str) -> str:
         return self.granja.vender_ternera(cria_id)
 
+    def ensilar(self, parcela_id: str) -> str:
+        return self.granja.ensilar(parcela_id)
+
+    def sembrar_maiz(self, parcela_id: str) -> str:
+        return self.granja.sembrar_maiz(parcela_id)
+
+    def cambiar_pastoreo(self, _ref: str | None = None) -> str:
+        return self.granja.cambiar_pastoreo()
+
+    def cambiar_compra_automatica(self, _ref: str | None = None) -> str:
+        return self.granja.cambiar_compra_automatica()
+
     def comprar_parcela(self, parcela_id: str) -> str:
         return self.granja.comprar_parcela(parcela_id)
 

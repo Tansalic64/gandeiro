@@ -6,6 +6,7 @@ from dataclasses import dataclass
 from enum import IntEnum
 
 from gandeiro.motor import biologia as bio
+from gandeiro.motor import campo, clima
 from gandeiro.motor.animal import EstadoReproductivo, Salud, Vaca
 from gandeiro.motor.granja import Granja
 
@@ -124,27 +125,66 @@ def tareas_semana(g: Granja) -> list[Tarea]:
         tareas.append(Tarea(Prioridad.IMPORTANTE, "secas", "Controlar la ración de las secas",
                             f"{gordas} seca{'s' if gordas > 1 else ''} con CC alta: más partos difíciles",
                             None, "cambiar_racion_secas"))
-    consumo = consumo_semanal(g)
     agua_max = g.inventario.capacidad("agua") * p.get("agua_renovacion_semanal", 1.5)
-    if consumo.pop("agua") > agua_max:
+    if len(g.rebano) * 25 * 7 > agua_max:
         tareas.append(Tarea(Prioridad.URGENTE, "agua", "Faltan bebederos",
                             f"El rebaño bebe más de {agua_max:.0f} l/semana: construye otro bebedero"))
-    for recurso, necesidad in consumo.items():
-        hay = g.inventario.cantidad(recurso)
-        if hay < necesidad:
-            prio = Prioridad.URGENTE if hay < necesidad * 0.5 else Prioridad.IMPORTANTE
-            tareas.append(Tarea(prio, "stock", f"Reponer {recurso}",
-                                f"Hay {hay:.0f} y el rebaño necesita {necesidad:.0f} esta semana"))
+    tareas.extend(_tareas_comida(g))
+    tareas.extend(_tareas_campo(g))
     return sorted(tareas, key=lambda t: (t.prioridad, t.tipo, t.texto))
 
 
-def consumo_semanal(g: Granja) -> dict[str, float]:
-    """Misma fórmula que Granja._fase_ordenanza_y_produccion."""
-    c = {"pienso": 0.0, "heno": 0.0, "agua": float(len(g.rebano) * 25 * 7)}
-    for v in g.rebano:
-        c["pienso"] += 7 * (1.0 if v.en_lactacion else 0.7 if v.partos else 0.6)
-        c["heno"] += 7 * (0.5 if v.en_lactacion else 1.0 if v.partos else 0.8)
-    return c
+def semanas_de_comida(g: Granja) -> dict[str, float]:
+    """Cuántas semanas duran el pienso y el forraje almacenados al ritmo actual."""
+    nec = campo.necesidades_semana(g)
+    pasto = 0.0
+    if g.pastoreo and clima.se_puede_pastar(g.fecha, g.tiempo):
+        pasto = min(nec.forraje_pastable, campo.pasto_disponible(g))
+    forraje_neto = max(1.0, nec.forraje - pasto)
+    forraje = g.inventario.cantidad("silo") + g.inventario.cantidad("heno")
+    return {"pienso": g.inventario.cantidad("pienso") / max(1.0, nec.pienso),
+            "forraje": forraje / forraje_neto}
+
+
+def _tareas_comida(g: Granja) -> list[Tarea]:
+    tareas = []
+    recargo = "se comprará con un 20 % de recargo" if g.compra_automatica else "el rebaño pasará hambre"
+    for recurso, nombre, minimo in (("pienso", "pienso", 2), ("forraje", "forraje", 3)):
+        sem = semanas_de_comida(g)[recurso]
+        if sem < minimo:
+            prio = Prioridad.URGENTE if sem < 1 and not g.compra_automatica else Prioridad.IMPORTANTE
+            comprar = "pienso" if recurso == "pienso" else "heno"
+            precio = g.precios.get(comprar, 0)
+            tareas.append(Tarea(prio, "stock", f"Comprar {nombre}",
+                                f"Queda para {sem:.1f} semanas; si se acaba, {recargo}. "
+                                f"Hoy: {precio:.2f} €/kg".replace(".", ",", 1)))
+    return tareas
+
+
+def _tareas_campo(g: Granja) -> list[Tarea]:
+    tareas = []
+    llueve = not clima.se_puede_ensilar(g.tiempo)
+    for parcela in g.parcelas:
+        if not parcela.comprada:
+            continue
+        if parcela.uso == "maiz" and parcela.maiz_progreso >= 1.0:
+            tareas.append(Tarea(
+                Prioridad.URGENTE, "cosecha", f"Cosechar el maíz de {parcela.nombre}",
+                "Llueve: espera a una semana seca" if llueve else
+                f"Unas {campo.RENDIMIENTO_MAIZ * parcela.superficie_ha * parcela.maiz_calidad / 1000:.0f} t "
+                "para el silo; en diciembre se estropea",
+                parcela.id, None if llueve else "ensilar"))
+        elif parcela.uso == "prado" and parcela.biomasa >= 2600 and clima.estacion(g.fecha) != "inverno":
+            kg = (parcela.biomasa - campo.RESIDUO_PRADO) * parcela.superficie_ha
+            tareas.append(Tarea(
+                Prioridad.IMPORTANTE, "ensilar", f"Ensilar la hierba de {parcela.nombre}",
+                "Llueve: espera a una semana seca" if llueve else
+                f"{kg / 1000:.1f} t de hierba en su punto; si esperas, deja de crecer",
+                parcela.id, None if llueve else "ensilar"))
+        if campo.puede_sembrar_maiz(g, parcela) and parcela.uso == "rastrojo":
+            tareas.append(Tarea(Prioridad.AVISO, "siembra", f"Sembrar maíz en {parcela.nombre}",
+                                "Abril y mayo son los meses de siembra", parcela.id, "sembrar_maiz"))
+    return tareas
 
 
 # ---------------------------------------------------------------- calendario

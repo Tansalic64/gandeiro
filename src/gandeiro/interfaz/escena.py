@@ -317,9 +317,6 @@ def _dibujar_plano_parcelas(s, granja, parcela_seleccionada: str | None = None):
         T.texto(s, f"{seleccionada.nombre} ({estado})", (panel.right - 12, panel.y + 27), 10,
                 T.TOXO_OSCURO, True, ancla="topright")
 
-    instalaciones = {(instalacion.parcela_id, instalacion.tipo) for instalacion in granja.instalaciones}
-    iconos = (("corral", "C", T.MADERA), ("pasto", "P", T.VERDE_OK),
-              ("almacen", "A", T.TOXO_OSCURO), ("bebedero", "B", T.RIO))
     for indice, parcela in enumerate(granja.parcelas):
         y = panel.y + 48 + indice * 27
         fila = pygame.Rect(panel.x + 10, y, panel.w - 20, 23)
@@ -331,14 +328,98 @@ def _dibujar_plano_parcelas(s, granja, parcela_seleccionada: str | None = None):
         T.texto(s, estado, (panel.x + 18, y + 4), 13, color, True)
         T.texto(s, parcela.nombre, (panel.x + 36, y + 4), 11, T.TINTA, True)
         if parcela.comprada:
-            for desplazamiento, (tipo, letra, color_icono) in enumerate(iconos):
-                if (parcela.id, tipo) in instalaciones:
-                    x = panel.right - 104 + desplazamiento * 22
-                    pygame.draw.circle(s, color_icono, (x, y + 11), 8)
-                    T.texto(s, letra, (x, y + 4), 9, T.BLANCO, True, ancla="midtop")
+            # cultivo de la parcela: hierba disponible o avance del maíz
+            barra = pygame.Rect(panel.right - 96, y + 7, 84, 9)
+            pygame.draw.rect(s, (214, 222, 210), barra, border_radius=4)
+            if parcela.uso == "prado":
+                frac, col, txt = parcela.biomasa / 3500, (92, 170, 70), "prado"
+            elif parcela.uso == "maiz":
+                frac, col, txt = parcela.maiz_progreso, (226, 182, 40), "maíz"
+            else:
+                frac, col, txt = 0, (180, 150, 110), "rastrojo"
+            if frac > 0:
+                pygame.draw.rect(s, col, (barra.x, barra.y, max(6, int(barra.w * min(1, frac))), barra.h),
+                                 border_radius=4)
+            T.texto(s, txt, (barra.x - 6, y + 4), 10, T.TINTA_SUAVE, True, ancla="topright")
         else:
             T.texto(s, f"{parcela.precio / 1000:.0f} mil €", (panel.right - 12, y + 4), 10,
                     T.TINTA_SUAVE, ancla="topright")
+
+
+# ------------------------------------------------------- estaciones y tiempo
+TINTE_ESTACION = {"inverno": (120, 140, 170, 70), "primavera": None,
+                  "verán": (255, 214, 110, 46), "outono": (205, 130, 50, 56)}
+_capas: dict[str, pygame.Surface] = {}
+
+
+def _capa_estacion(est: str) -> pygame.Surface | None:
+    """Tinte del paisaje por estación (el cielo queda sin teñir)."""
+    if TINTE_ESTACION[est] is None:
+        return None
+    if est not in _capas:
+        capa = pygame.Surface((ANCHO, ALTO), pygame.SRCALPHA)
+        capa.fill(TINTE_ESTACION[est], pygame.Rect(0, 140, ANCHO, ALTO - 140))
+        for y in range(110, 140):   # transición suave con el cielo
+            a = TINTE_ESTACION[est][3] * (y - 110) / 30
+            pygame.draw.line(capa, (*TINTE_ESTACION[est][:3], int(a)), (0, y), (ANCHO, y))
+        _capas[est] = capa
+    return _capas[est]
+
+
+def _icono_tiempo(s, tiempo: str, x: int, y: int, t: float = 0.0, r: int = 10) -> None:
+    if tiempo in ("sol", "calor"):
+        col = (255, 196, 40) if tiempo == "sol" else (250, 120, 40)
+        for i in range(8):
+            ang = i * math.pi / 4 + t * 0.4
+            pygame.draw.line(s, col, (x + math.cos(ang) * r * 1.2, y + math.sin(ang) * r * 1.2),
+                             (x + math.cos(ang) * r * 1.6, y + math.sin(ang) * r * 1.6), 2)
+        pygame.draw.circle(s, col, (x, y), r)
+        return
+    gris = (150, 160, 175) if tiempo == "chuvia" else (200, 208, 218)
+    for dx, dy, rr in ((-r * 0.6, 0, r * 0.65), (r * 0.3, -r * 0.3, r * 0.8), (r * 0.9, r * 0.15, r * 0.55)):
+        pygame.draw.circle(s, gris, (int(x + dx), int(y + dy)), int(rr))
+    if tiempo == "chuvia":
+        for i in range(3):
+            xx = x - r * 0.6 + i * r * 0.6
+            pygame.draw.line(s, (59, 130, 246), (xx, y + r * 0.7), (xx - 3, y + r * 1.4), 2)
+    elif tiempo == "xeada":
+        for i in range(3):
+            xx, yy = int(x - r * 0.6 + i * r * 0.6), int(y + r * 1.1)
+            pygame.draw.line(s, (120, 170, 220), (xx - 3, yy), (xx + 3, yy), 2)
+            pygame.draw.line(s, (120, 170, 220), (xx, yy - 3), (xx, yy + 3), 2)
+
+
+def _efectos_tiempo(s, tiempo: str, t: float, rng_semilla: int = 11) -> None:
+    """Partículas animadas encima de la escena: lluvia, escarcha o reverberación del calor."""
+    if tiempo == "chuvia":
+        velo = pygame.Surface((ANCHO, ALTO), pygame.SRCALPHA)
+        velo.fill((60, 80, 110, 34))
+        s.blit(velo, (0, 0))
+        for i in range(140):
+            x = (i * 53.7 + t * 60) % (ANCHO + 40) - 20
+            y = (i * 97.3 + t * 520) % ALTO
+            pygame.draw.line(s, (200, 220, 245), (x, y), (x - 4, y + 13), 1)
+    elif tiempo == "xeada":
+        rnd = random.Random(rng_semilla)
+        for _ in range(260):
+            x, y = rnd.randint(0, ANCHO), rnd.randint(240, ALTO)
+            pygame.draw.circle(s, (244, 248, 255), (x, y), rnd.choice((1, 1, 2)))
+    elif tiempo == "calor":
+        velo = pygame.Surface((ANCHO, ALTO), pygame.SRCALPHA)
+        velo.fill((255, 170, 60, 26))
+        s.blit(velo, (0, 0))
+
+
+def _chip_clima(s, granja, t: float) -> None:
+    from gandeiro.motor import clima
+    est = clima.estacion(granja.fecha)
+    txt = f"{clima.NOMBRE_ESTACION[est]} · {clima.NOMBRE_TIEMPO[granja.tiempo]}"
+    img = T.fuente(14, True).render(txt, True, T.TINTA)
+    r = pygame.Rect(14, 14, img.get_width() + 52, 34)
+    pygame.draw.rect(s, (255, 255, 255), r, border_radius=17)
+    pygame.draw.rect(s, T.TINTA, r, 2, border_radius=17)
+    _icono_tiempo(s, granja.tiempo, r.x + 22, r.centery - (2 if granja.tiempo in ("chuvia", "xeada") else 0), t, 8)
+    s.blit(img, img.get_rect(midleft=(r.x + 40, r.centery)))
 
 
 def escala_animal(v: Vaca) -> float:
@@ -408,12 +489,20 @@ class Escena:
 
     def dibujar(self, destino: pygame.Surface, pos, seleccionada: Vaca | None,
                 parcela_seleccionada: str | None = None):
+        from gandeiro.motor import clima
         s = self.fondo.copy()
         t = self.t
+        capa = _capa_estacion(clima.estacion(self.granja.fecha))
+        if capa is not None:
+            s.blit(capa, (0, 0))
+        tiempo = self.granja.tiempo
+        if tiempo in ("sol", "calor"):
+            _icono_tiempo(s, tiempo, ANCHO - 70, 60, t, 22)
         # nubes
         for x, y, k in self.nubes:
+            color_nube = (196, 204, 214) if tiempo == "chuvia" else T.BLANCO
             for dx, dy, r in ((0, 0, 20), (22, -8, 24), (46, 0, 18), (22, 6, 20)):
-                pygame.draw.circle(s, T.BLANCO, (int(x + dx * k), int(y + dy * k)), int(r * k))
+                pygame.draw.circle(s, color_nube, (int(x + dx * k), int(y + dy * k)), int(r * k))
         # pájaros
         for i in range(3):
             bx = (t * 40 + i * 70) % (ANCHO + 200) - 100
@@ -458,6 +547,8 @@ class Escena:
             fondo = img.get_rect(topleft=(r.left + 6, r.top - 4)).inflate(12, 4)
             pygame.draw.rect(s, (255, 255, 255), fondo, border_radius=9)
             s.blit(img, img.get_rect(center=fondo.center))
+        _efectos_tiempo(s, tiempo, t, self.granja.semana)
+        _chip_clima(s, self.granja, t)
         destino.blit(s, pos)
 
     def _tractor(self, s, x, y):

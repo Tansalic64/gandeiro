@@ -120,13 +120,14 @@ def test_comprar_parcela_y_construir_almacen_aumenta_capacidad():
     capacidad = g.inventario.capacidad("pienso")
     assert "Comprada" in g.comprar_parcela("norte")
     assert "Construido" in g.construir("almacen", "norte")
-    assert g.inventario.capacidad("pienso") == capacidad + 2_000
+    assert g.inventario.capacidad("pienso") == capacidad + 4_000
 
 
 def test_falta_de_pienso_genera_evento_y_reduce_produccion():
     normal = Granja.nueva_partida()
     con_falta = Granja.nueva_partida()
     con_falta.inventario.cantidades["pienso"] = 0
+    con_falta.compra_automatica = False   # con compra automática no llega a faltar
     resumen = con_falta.avanzar_semana()
     faltas = [evento for evento in resumen.eventos if evento.tipo == "falta_recurso"]
     assert any(evento.metadata["recurso"] == "pienso" for evento in faltas)
