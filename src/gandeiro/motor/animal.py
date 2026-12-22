@@ -44,6 +44,11 @@ class Vaca:
     salud: Salud = Salud.SANA
     dias_supresion: int = 0
     historial: list[str] = field(default_factory=list)
+    # fase 2: condición corporal (escala 1-5) y ciclo estral
+    cc: float = 3.0
+    dias_ciclo: int = 0          # días desde el último celo (cuenta solo si cicla)
+    en_celo: bool = False        # está en celo durante la semana en curso
+    celo_visible: bool = False   # el celo se ha detectado (los silentes no se ven)
 
     # ---- reloj biológico -------------------------------------------------
     def avanzar_dias(self, dias: int) -> None:
@@ -73,6 +78,8 @@ class Vaca:
             litros *= 1.08
         if self.salud is Salud.MASTITIS:
             litros *= 0.6
+        if self.cc < 2.25:
+            litros *= 0.92  # demasiado delgada: no tiene reservas para producir
         return litros
 
     def leche_vendible(self) -> bool:
@@ -89,9 +96,13 @@ class Vaca:
             not self.en_lactacion or self.dias_en_leche >= pev
         )
 
+    def celo_detectado(self) -> bool:
+        return self.en_celo and self.celo_visible
+
     def inseminar(self) -> None:
         self.estado = EstadoReproductivo.INSEMINADA
         self.dias_desde_ia = 0
+        self.en_celo = self.celo_visible = False
 
     def secar(self) -> None:
         self.en_lactacion = False
@@ -103,12 +114,17 @@ class Vaca:
         self.en_lactacion = True
         self.dias_en_leche = 1
         self.partos += 1
+        self.en_celo = self.celo_visible = False
+
+    @property
+    def cc_texto(self) -> str:
+        return f"{self.cc:.2f}".rstrip("0").rstrip(".").replace(".", ",")
 
     @property
     def etiqueta(self) -> str:
         if self.salud is not Salud.SANA:
             return self.salud.value
-        if self.estado is EstadoReproductivo.NOVILLA:
+        if self.estado is EstadoReproductivo.NOVILLA or self.partos == 0:
             return "novilla"
         if self.en_lactacion:
             return "en ordeño"

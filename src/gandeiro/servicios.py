@@ -29,6 +29,15 @@ class PartidaService:
     def cambiar_racion(self) -> str:
         return self.granja.cambiar_racion()
 
+    def cambiar_racion_secas(self, _ref: str | None = None) -> str:
+        return self.granja.cambiar_racion_secas()
+
+    def criar_ternera(self, cria_id: str) -> str:
+        return self.granja.criar_ternera(cria_id)
+
+    def vender_ternera(self, cria_id: str) -> str:
+        return self.granja.vender_ternera(cria_id)
+
     def comprar_parcela(self, parcela_id: str) -> str:
         return self.granja.comprar_parcela(parcela_id)
 

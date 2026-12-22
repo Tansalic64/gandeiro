@@ -8,6 +8,7 @@ from dataclasses import dataclass, field
 from datetime import date, timedelta
 from importlib import resources
 
+from gandeiro.motor import biologia as bio
 from gandeiro.motor.animal import EstadoReproductivo, Salud, Vaca
 from gandeiro.motor.eventos import EventoSimulacion
 from gandeiro.motor.infraestructura import (
@@ -57,6 +58,8 @@ class Granja:
     parcelas: list[Parcela] = field(default_factory=parcelas_iniciales)
     instalaciones: list[Instalacion] = field(default_factory=instalaciones_iniciales)
     inventario: Inventario = field(default_factory=inventario_inicial)
+    racion_secas_controlada: bool = False
+    crias_pendientes: list[bio.Cria] = field(default_factory=list)
     _pendientes_gasto: float = 0.0
     _pendientes_eventos: list[EventoSimulacion] = field(default_factory=list)
 
@@ -80,9 +83,14 @@ class Granja:
                 if v.dias_en_leche > 110 or not v.en_lactacion:
                     v.estado = EstadoReproductivo.GESTANTE
                     v.dias_gestacion = rng.randint(20, 200)
+            v.cc = round(rng.uniform(2.75, 3.5) * 4) / 4
+            v.dias_ciclo = rng.randint(0, 20)
             rebano.append(v)
-        return cls(params=params, rebano=rebano, rng=rng,
-                   precio_leche=params["precio_leche_eur_litro"])
+        granja = cls(params=params, rebano=rebano, rng=rng,
+                     precio_leche=params["precio_leche_eur_litro"])
+        for v in rebano:   # celos de la primera semana
+            bio.avanzar_ciclo(v, params, rng)
+        return granja
 
     # ---- consultas -------------------------------------------------------
     @property
@@ -104,6 +112,12 @@ class Granja:
             "litros_dia": litros_dia,
             "media_vaca": litros_dia / len(lact) if lact else 0.0,
         }
+
+    def capacidad_corrales(self) -> int:
+        return int(sum(i.capacidad for i in self.instalaciones if i.tipo == "corral"))
+
+    def plazas_libres(self) -> int:
+        return self.capacidad_corrales() - len(self.rebano)
 
     def comprar_parcela(self, parcela_id: str) -> str:
         parcela = next(p for p in self.parcelas if p.id == parcela_id)
@@ -138,9 +152,11 @@ class Granja:
             self.inventario.capacidades["agua"] += instalacion.capacidad
         return f"Construido {instalacion.nombre} en {parcela.nombre}."
 
-    def comprar_recurso(self, recurso: str, cantidad: float, precio_unidad: float = 0.35) -> str:
+    def comprar_recurso(self, recurso: str, cantidad: float, precio_unidad: float | None = None) -> str:
         if recurso not in self.inventario.cantidades or cantidad <= 0:
             return "Recurso o cantidad no válidos."
+        if precio_unidad is None:   # €/kg de pienso y heno, €/litro de agua
+            precio_unidad = self.params.get("precio_recursos", {}).get(recurso, 0.35)
         coste = cantidad * precio_unidad
         if self.dinero < coste:
             return "No hay dinero suficiente para comprar ese recurso."
@@ -153,12 +169,15 @@ class Granja:
 
     # ---- decisiones del jugador -----------------------------------------
     def puede_inseminar(self, crotal: str) -> bool:
+        """Solo se insemina a una vaca apta que está en celo y se ha detectado."""
         v = self.buscar(crotal)
-        return v.puede_inseminarse(self.params["periodo_espera_voluntario_dias"])
+        return v.puede_inseminarse(self.params["periodo_espera_voluntario_dias"]) and v.celo_detectado()
 
     def inseminar(self, crotal: str) -> str:
         v = self.buscar(crotal)
         if not self.puede_inseminar(crotal):
+            if v.puede_inseminarse(self.params["periodo_espera_voluntario_dias"]):
+                return f"{v.nombre} no está en celo: espera a detectarlo."
             return f"{v.nombre} no está lista para inseminar."
         v.inseminar()
         self._pendientes_gasto += self.params["coste_ia"]
@@ -184,20 +203,66 @@ class Granja:
         self.racion_alta = not self.racion_alta
         return "Ración de alta producción" if self.racion_alta else "Ración estándar"
 
+    def cambiar_racion_secas(self, _ref: str | None = None) -> str:
+        self.racion_secas_controlada = not self.racion_secas_controlada
+        if self.racion_secas_controlada:
+            return "Secas con ración controlada: no engordarán antes del parto."
+        return "Secas con ración libre: cuidado, engordan."
+
+    # ---- crías -----------------------------------------------------------
+    def _cria(self, cria_id: str) -> bio.Cria | None:
+        return next((c for c in self.crias_pendientes if c.id == cria_id), None)
+
+    def criar_ternera(self, cria_id: str) -> str:
+        cria = self._cria(cria_id)
+        if cria is None:
+            return "Esa ternera ya no está pendiente."
+        if self.plazas_libres() <= 0:
+            return "No hay plazas libres en los corrales: construye otro corral o vende la ternera."
+        usados_n = {v.nombre for v in self.rebano}
+        usados_c = {v.crotal for v in self.rebano}
+        edad = 7 * (self.semana - cria.semana) + 3
+        nueva = bio.nueva_novilla(cria, bio.nombre_libre(usados_n, self.rng),
+                                  bio.crotal_libre(usados_c, self.rng), self.rng, edad)
+        self.rebano.append(nueva)
+        self.crias_pendientes.remove(cria)
+        return f"La ternera de {cria.madre} se queda en la recría: se llamará {nueva.nombre}."
+
+    def vender_ternera(self, cria_id: str) -> str:
+        cria = self._cria(cria_id)
+        if cria is None:
+            return "Esa ternera ya no está pendiente."
+        self.crias_pendientes.remove(cria)
+        precio = self.params.get("precio_ternera", 140.0)
+        self.dinero += precio
+        return f"Vendida la ternera de {cria.madre} por {precio:.0f} €."
+
     # ---- simulación ------------------------------------------------------
     def _fase_ordenanza_y_produccion(self, p: dict, eventos: list[EventoSimulacion]) -> tuple[float, float]:
         gastos = self._pendientes_gasto
         litros_vendidos = 0.0
         necesidades = {"pienso": 0.0, "heno": 0.0, "agua": float(len(self.rebano) * 25 * 7)}
+        # traída de agua: los bebederos se rellenan solos durante la semana; el límite es
+        # su capacidad (renovación semanal). Más vacas de las que cubren -> falta agua.
+        capacidad_agua = self.inventario.capacidad("agua")
+        disponible = capacidad_agua * p.get("agua_renovacion_semanal", 1.5)
+        bebida = min(necesidades["agua"], disponible)
+        gastos += bebida / 1000 * p.get("coste_agua_m3", 0.6)
+        self.inventario.cantidades["agua"] = max(0.0, disponible - bebida)
+        self.inventario.cantidades["agua"] = min(capacidad_agua, self.inventario.cantidades["agua"])
+        necesidades["agua"] = max(0.0, necesidades["agua"] - bebida)
         for v in self.rebano:
             necesidades["pienso"] += 7 * (1.0 if v.en_lactacion else 0.7 if v.partos else 0.6)
             necesidades["heno"] += 7 * (0.5 if v.en_lactacion else 1.0 if v.partos else 0.8)
         faltas = {recurso: self.inventario.consumir(recurso, cantidad)
                   for recurso, cantidad in necesidades.items()}
         penalizacion = 1.0
+        falta_comida = False
         for recurso, falta in faltas.items():
             if falta > 0:
                 penalizacion *= {"pienso": 0.75, "heno": 0.85, "agua": 0.65}[recurso]
+                if recurso in ("pienso", "heno"):
+                    falta_comida = True
                 eventos.append(
                     EventoSimulacion(
                         tipo="falta_recurso",
@@ -219,10 +284,14 @@ class Granja:
                         gastos += p["extra_racion_alta_dia"]
                 elif v.estado is EstadoReproductivo.NOVILLA and v.partos == 0:
                     gastos += p["coste_racion_dia"]["novilla"]
+                elif self.racion_secas_controlada:
+                    gastos += p.get("coste_racion_secas_controlada_dia", 2.6)
                 else:
                     gastos += p["coste_racion_dia"]["seca"]
                 v.avanzar_dias(1)
 
+        for v in self.rebano:
+            bio.aplicar_cc(v, bio.variacion_cc(v, self.racion_alta, self.racion_secas_controlada, falta_comida))
         self._pendientes_gasto = 0.0
         return gastos, litros_vendidos
 
@@ -230,7 +299,7 @@ class Granja:
         ingresos = 0.0
         for v in self.rebano:
             if v.estado is EstadoReproductivo.INSEMINADA and v.dias_desde_ia >= p["ciclo_estral_dias"]:
-                if self.rng.random() < p["fertilidad_ia"]:
+                if self.rng.random() < p["fertilidad_ia"] * bio.factor_fertilidad(v.cc):
                     v.estado, v.dias_gestacion = EstadoReproductivo.GESTANTE, v.dias_desde_ia
                     eventos.append(
                         EventoSimulacion(
@@ -243,6 +312,7 @@ class Granja:
                     )
                 else:
                     v.estado = EstadoReproductivo.VACIA if v.partos else EstadoReproductivo.NOVILLA
+                    v.dias_ciclo = p["ciclo_estral_dias"] - 7   # vuelve a salir en celo a los ~21 días
                     eventos.append(
                         EventoSimulacion(
                             tipo="celo",
@@ -267,28 +337,32 @@ class Granja:
                 )
 
             if v.estado is EstadoReproductivo.GESTANTE and v.dias_gestacion >= p["gestacion_dias"]:
+                cc_parto = v.cc
                 v.parir()
-                ingresos += p["precio_ternero"]
-                if self.rng.random() < 0.08:
-                    eventos.append(
-                        EventoSimulacion(
-                            tipo="parto",
-                            categoria="reproduccion",
-                            mensaje=f"Parto distócico de {v.nombre}: hubo que llamar a la veterinaria.",
-                            vaca=v.nombre,
-                            impacto_economico=0.0,
-                        )
-                    )
+                v.dias_ciclo = self.rng.randint(0, 20)
+                distocico = self.rng.random() < bio.riesgo_distocia(cc_parto, p)
+                hembra = self.rng.random() < 0.5
+                if distocico:
+                    gastos_vet = p["coste_veterinario"]
+                    ingresos -= gastos_vet
+                    causa = " Llegó demasiado gorda al parto." if cc_parto >= bio.CC_GORDA else ""
+                    eventos.append(EventoSimulacion(
+                        tipo="parto", categoria="reproduccion", vaca=v.nombre,
+                        mensaje=f"Parto distócico de {v.nombre}: hubo que llamar a la veterinaria.{causa}",
+                        impacto_economico=-gastos_vet, metadata={"cc": cc_parto}))
+                if hembra:
+                    cria = bio.Cria(f"{v.crotal}-{self.semana + 1}", v.nombre, v.crotal, v.raza, self.semana + 1)
+                    self.crias_pendientes.append(cria)
+                    eventos.append(EventoSimulacion(
+                        tipo="ternera", categoria="reproduccion", vaca=v.nombre,
+                        mensaje=f"¡{v.nombre} ha parido una ternera! Decide si criarla o venderla.",
+                        metadata={"cria": cria.id}))
                 else:
-                    eventos.append(
-                        EventoSimulacion(
-                            tipo="parto",
-                            categoria="reproduccion",
-                            mensaje=f"¡{v.nombre} ha parido! Ternero vendido.",
-                            vaca=v.nombre,
-                            impacto_economico=p["precio_ternero"],
-                        )
-                    )
+                    ingresos += p["precio_ternero"]
+                    eventos.append(EventoSimulacion(
+                        tipo="parto", categoria="reproduccion", vaca=v.nombre,
+                        mensaje=f"¡{v.nombre} ha parido un ternero! Vendido por {p['precio_ternero']:.0f} €.",
+                        impacto_economico=p["precio_ternero"]))
         return ingresos
 
     def _fase_salud(self, p: dict, eventos: list[EventoSimulacion]) -> None:
@@ -305,12 +379,53 @@ class Granja:
                     )
                 )
 
+    def _fase_crias_sin_decidir(self, p: dict, eventos: list[EventoSimulacion]) -> float:
+        """Las terneras sin decisión al acabar la semana se venden solas."""
+        ingresos = 0.0
+        for cria in list(self.crias_pendientes):
+            if cria.semana <= self.semana:
+                self.crias_pendientes.remove(cria)
+                ingresos += p.get("precio_ternera", 140.0)
+                eventos.append(EventoSimulacion(
+                    tipo="ternera", categoria="reproduccion", vaca=cria.madre,
+                    mensaje=f"Nadie decidió sobre la ternera de {cria.madre}: se ha vendido.",
+                    impacto_economico=p.get("precio_ternera", 140.0)))
+        return ingresos
+
+    def _fase_celos_perdidos(self, eventos: list[EventoSimulacion]) -> None:
+        for v in self.rebano:
+            if v.celo_detectado():
+                eventos.append(EventoSimulacion(
+                    tipo="celo", categoria="reproduccion", vaca=v.nombre,
+                    mensaje=f"Se pasó el celo de {v.nombre} sin inseminar: 21 días perdidos."))
+
+    def _fase_celos(self, p: dict, eventos: list[EventoSimulacion]) -> None:
+        """Celos de la semana que empieza: el jugador los verá en el próximo turno."""
+        for v in self.rebano:
+            resultado = bio.avanzar_ciclo(v, p, self.rng)
+            if resultado == "visible":
+                eventos.append(EventoSimulacion(
+                    tipo="celo", categoria="reproduccion", vaca=v.nombre,
+                    mensaje=f"Celo detectado en {v.nombre}: insemínala esta semana."))
+            elif resultado == "anestro" and not self._avisado_hace_poco(v.nombre, "condicion", 6):
+                eventos.append(EventoSimulacion(
+                    tipo="condicion", categoria="reproduccion", vaca=v.nombre,
+                    mensaje=f"{v.nombre} no sale en celo: está demasiado delgada (CC {v.cc_texto}).",
+                    metadata={"cc": v.cc}))
+
+    def _avisado_hace_poco(self, vaca: str, tipo: str, semanas: int) -> bool:
+        return any(e.vaca == vaca and e.tipo == tipo
+                   for r in self.historial[-semanas:] for e in r.eventos)
+
     def avanzar_semana(self) -> ResumenSemana:
         p = self.params
         eventos = list(self._pendientes_eventos)
+        ingresos = self._fase_crias_sin_decidir(p, eventos)
+        self._fase_celos_perdidos(eventos)
         gastos, litros_vendidos = self._fase_ordenanza_y_produccion(p, eventos)
-        ingresos = self._fase_reproduccion(p, eventos)
+        ingresos += self._fase_reproduccion(p, eventos)
         self._fase_salud(p, eventos)
+        self._fase_celos(p, eventos)
 
         self.precio_leche = min(0.62, max(0.44, self.precio_leche + self.rng.uniform(-0.006, 0.006)))
         ingresos += litros_vendidos * self.precio_leche

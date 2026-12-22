@@ -12,7 +12,7 @@ from gandeiro.interfaz import tema as T
 from gandeiro.interfaz.escena import Escena, dibujar_vaca
 from gandeiro.interfaz.formateador_eventos import formatear_evento
 from gandeiro.interfaz.gestion import GestionPanel
-from gandeiro.interfaz.paneles import PartidaPanel, RebanoPanel, TareasPanel
+from gandeiro.interfaz.paneles import PartidaPanel, RebanoPanel, TareasPanel, medidor_cc
 from gandeiro.motor.animal import EstadoReproductivo
 from gandeiro.motor.consultas import Prioridad, tareas_semana
 from gandeiro.motor.granja import Granja
@@ -78,7 +78,7 @@ class App:
         self.diario: list[str] = ["Herdas a explotación da familia. Bo relevo!"]
         self.toast: tuple[str, float] | None = None
         self.saldo_visible = self.granja.dinero
-        self.saldos = [self.granja.dinero]
+        self.saldos = self._serie_saldos(self.granja)
         self.gestion = GestionPanel()
         self.rebano_panel = RebanoPanel(self.servicio, self._seleccionar, self._anotar)
         self.tareas_panel = TareasPanel(self.servicio, self._seleccionar, self._anotar, self.abrir_gestion)
@@ -193,9 +193,13 @@ class App:
                   lambda: self.sel.en_lactacion),
             Boton(pygame.Rect(x0 + 2 * (w + 8), y, w, 40), lambda: "Veterinaria",
                   lambda: self._anotar(self.servicio.llamar_veterinario(self.sel.crotal)), T.VERDE_OK),
-            Boton(pygame.Rect(x0, y + 50, PANEL_W - 32, 34),
-                  lambda: "Ración: alta producción" if g.racion_alta else "Ración: estándar",
-                  lambda: self._anotar(self.servicio.cambiar_racion()), (120, 92, 190)),
+            Boton(pygame.Rect(x0, y + 50, (PANEL_W - 40) // 2, 34),
+                  lambda: "Ordeño: ración alta" if g.racion_alta else "Ordeño: estándar",
+                  lambda: self._anotar(self.servicio.cambiar_racion()), (120, 92, 190), tam=13),
+            Boton(pygame.Rect(x0 + (PANEL_W - 40) // 2 + 8, y + 50, (PANEL_W - 40) // 2, 34),
+                  lambda: "Secas: controlada" if g.racion_secas_controlada else "Secas: libre",
+                  lambda: self._anotar(self.servicio.cambiar_racion_secas()),
+                  (88, 120, 160) if not g.racion_secas_controlada else (60, 140, 120), tam=13),
             Boton(pygame.Rect(904, 22, 80, 38), lambda: "Rebaño",
                   lambda: self._alternar(self.rebano_panel), (238, 242, 236), tam=13),
             Boton(pygame.Rect(990, 22, 80, 38), lambda: "Tarefas",
@@ -406,16 +410,27 @@ class App:
         T.texto(s, f"{litros:.1f} l/día" if v.en_lactacion else "Sin ordeñar", (x, r.y + 90), 18, T.TINTA, True)
         # datos
         filas = (("Edad", f"{v.edad_dias / 365:.1f} años"), ("Partos", str(v.partos)),
+                 ("Condición corporal", None),
                  ("Días en leche", str(v.dias_en_leche) if v.en_lactacion else "—"),
-                 ("Reproducción", v.estado.value))
+                 ("Reproducción", v.estado.value), ("Celo", "detectado" if v.celo_detectado() else "—"))
         for i, (k, val) in enumerate(filas):
-            cx = r.x + 16 + (i % 2) * 196
-            cy = r.y + 124 + (i // 2) * 34
+            cx = r.x + 16 + (i % 3) * 124
+            cy = r.y + 124 + (i // 3) * 34
             T.texto(s, k, (cx, cy), 12, T.TINTA_SUAVE, True)
-            T.texto(s, val, (cx, cy + 14), 16, T.TINTA, True)
+            if val is None:
+                medidor_cc(s, v.cc, pygame.Rect(cx + 2, cy + 21, 92, 6))
+            else:
+                color = (214, 92, 132) if k == "Celo" and v.celo_detectado() else T.TINTA
+                T.texto(s, val, (cx, cy + 14), 16, color, True)
         # barra de progreso reproductivo
         barra = pygame.Rect(r.x + 16, r.y + 198, r.w - 32, 22)
         pygame.draw.rect(s, (232, 236, 241), barra, border_radius=11)
+        if v.celo_detectado():
+            pulso = 0.5 + 0.5 * abs(((self.escena.t * 1.5) % 2) - 1)
+            col = tuple(int(c * (0.8 + 0.2 * pulso)) for c in (214, 92, 132))
+            pygame.draw.rect(s, col, barra, border_radius=11)
+            T.texto(s, "En celo: insemínala esta semana", barra.center, 13, T.BLANCO, True, ancla="center")
+            return
         if v.estado is EstadoReproductivo.GESTANTE:
             frac, lbl, col = v.dias_gestacion / p["gestacion_dias"], f"Gestación {v.dias_gestacion}/{p['gestacion_dias']} días", T.ROSA
         elif v.estado is EstadoReproductivo.INSEMINADA:
@@ -423,7 +438,7 @@ class App:
         elif v.en_lactacion:
             pev = p["periodo_espera_voluntario_dias"]
             frac = min(1, v.dias_en_leche / pev)
-            lbl = "Lista para inseminar" if frac >= 1 else f"Espera voluntaria {v.dias_en_leche}/{pev} días"
+            lbl = "Esperando celo" if frac >= 1 else f"Espera voluntaria {v.dias_en_leche}/{pev} días"
             col = T.VERDE_OK
         else:
             frac, lbl, col = min(1, v.edad_dias / 450), "Recría hasta los 15 meses", (120, 92, 190)

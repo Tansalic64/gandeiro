@@ -297,7 +297,7 @@ def burbuja_de(v: Vaca, pev: int, gest: int) -> str | None:
         return "mastitis"
     if v.estado is EstadoReproductivo.GESTANTE and gest - v.dias_gestacion <= 14:
         return "parto"
-    if v.puede_inseminarse(pev) and v.estado is not EstadoReproductivo.INSEMINADA:
+    if v.celo_detectado():
         return "celo"
     return None
 
@@ -314,7 +314,7 @@ def _dibujar_plano_parcelas(s, granja, parcela_seleccionada: str | None = None):
     seleccionada = next((p for p in granja.parcelas if p.id == parcela_seleccionada), None)
     if seleccionada:
         estado = "comprada" if seleccionada.comprada else "disponible"
-        T.texto(s, f"Seleccionada: {seleccionada.nombre} ({estado})", (panel.right - 12, panel.y + 10), 10,
+        T.texto(s, f"{seleccionada.nombre} ({estado})", (panel.right - 12, panel.y + 27), 10,
                 T.TOXO_OSCURO, True, ancla="topright")
 
     instalaciones = {(instalacion.parcela_id, instalacion.tipo) for instalacion in granja.instalaciones}
@@ -326,7 +326,7 @@ def _dibujar_plano_parcelas(s, granja, parcela_seleccionada: str | None = None):
         pygame.draw.rect(s, (226, 240, 220) if parcela.comprada else (238, 240, 238), fila, border_radius=5)
         if parcela.id == parcela_seleccionada:
             pygame.draw.rect(s, T.TOXO, fila, 2, border_radius=5)
-        estado = "✓" if parcela.comprada else "—"
+        estado = "•" if parcela.comprada else "—"
         color = T.VERDE_OK if parcela.comprada else T.TINTA_SUAVE
         T.texto(s, estado, (panel.x + 18, y + 4), 13, color, True)
         T.texto(s, parcela.nombre, (panel.x + 36, y + 4), 11, T.TINTA, True)
@@ -341,6 +341,13 @@ def _dibujar_plano_parcelas(s, granja, parcela_seleccionada: str | None = None):
                     T.TINTA_SUAVE, ancla="topright")
 
 
+def escala_animal(v: Vaca) -> float:
+    """Las terneras crecen de verdad: 0,4 al nacer hasta 0,78 de adulta."""
+    if v.partos:
+        return 0.78
+    return 0.4 + 0.3 * min(1.0, v.edad_dias / 600)
+
+
 class Escena:
     """Todo lo que se mueve en la vista de la granja."""
 
@@ -353,8 +360,20 @@ class Escena:
         self.nubes = [[self.rng.uniform(0, ANCHO), self.rng.uniform(22, 110), self.rng.uniform(0.7, 1.3)] for _ in range(5)]
         self.humo: list[list[float]] = []
 
+    def _sincronizar(self):
+        """Añade agentes para las terneras que se quedan y quita los de vacas que ya no están."""
+        presentes = {id(v) for v in self.granja.rebano}
+        con_agente = {id(a.vaca) for a in self.agentes}
+        if presentes == con_agente:
+            return
+        self.agentes = [a for a in self.agentes if id(a.vaca) in presentes]
+        for v in self.granja.rebano:
+            if id(v) not in con_agente:
+                self.agentes.append(AgenteVaca(v, self.rng))
+
     def actualizar(self, dt):
         self.t += dt
+        self._sincronizar()
         for a in self.agentes:
             a.actualizar(dt)
         for n in self.nubes:
@@ -426,7 +445,7 @@ class Escena:
                 pygame.draw.ellipse(sombra, (0, 0, 0, 40), sombra.get_rect())
                 s.blit(sombra, (a.x - 26, a.y - 5))
             dibujar_vaca(s, int(a.x), int(a.y), a.vaca.raza, a.dcha, a.fase, a.pastando,
-                         0.62 if a.vaca.partos == 0 else 0.78)
+                         escala_animal(a.vaca))
             b = burbuja_de(a.vaca, p["periodo_espera_voluntario_dias"], p["gestacion_dias"])
             if b:
                 _burbuja(s, int(a.x), a.y - 50, b, t + a.fase)

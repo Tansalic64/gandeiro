@@ -16,11 +16,12 @@ from pathlib import Path
 
 from gandeiro import __version__
 from gandeiro.motor.animal import EstadoReproductivo, Salud, Vaca
+from gandeiro.motor.biologia import Cria
 from gandeiro.motor.eventos import EventoSimulacion
-from gandeiro.motor.granja import Granja, ResumenSemana
+from gandeiro.motor.granja import Granja, ResumenSemana, cargar_parametros
 from gandeiro.motor.infraestructura import Instalacion, Inventario, Parcela
 
-FORMATO = 1
+FORMATO = 2   # 2: condición corporal, ciclo estral, crías y ración de secas
 
 
 class ErrorPartida(Exception):
@@ -61,6 +62,8 @@ def granja_a_dict(g: Granja) -> dict:
         "parcelas": [asdict(p) for p in g.parcelas],
         "instalaciones": [asdict(i) for i in g.instalaciones],
         "inventario": asdict(g.inventario),
+        "racion_secas_controlada": g.racion_secas_controlada,
+        "crias_pendientes": [asdict(c) for c in g.crias_pendientes],
         "pendientes_gasto": g._pendientes_gasto,
         "pendientes_eventos": [_evento_a_dict(e) for e in g._pendientes_eventos],
         "rng": {"version": version, "estado": list(estado), "gauss": gauss},
@@ -94,8 +97,10 @@ def granja_desde_dict(d: dict) -> Granja:
         rng = random.Random()
         r = d["rng"]
         rng.setstate((r["version"], tuple(r["estado"]), r["gauss"]))
+        # parámetros nuevos de versiones posteriores con su valor por defecto
+        params = {**cargar_parametros(), **d["params"]}
         g = Granja(
-            params=d["params"],
+            params=params,
             rebano=[_vaca_desde_dict(v) for v in d["rebano"]],
             dinero=d["dinero"],
             semana=d["semana"],
@@ -109,6 +114,8 @@ def granja_desde_dict(d: dict) -> Granja:
             parcelas=[Parcela(**_solo_campos(Parcela, p)) for p in d["parcelas"]],
             instalaciones=[Instalacion(**_solo_campos(Instalacion, i)) for i in d["instalaciones"]],
             inventario=Inventario(**_solo_campos(Inventario, d["inventario"])),
+            racion_secas_controlada=d.get("racion_secas_controlada", False),
+            crias_pendientes=[Cria(**_solo_campos(Cria, c)) for c in d.get("crias_pendientes", [])],
         )
         g._pendientes_gasto = d.get("pendientes_gasto", 0.0)
         g._pendientes_eventos = [_evento_desde_dict(e) for e in d.get("pendientes_eventos", [])]

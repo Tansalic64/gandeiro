@@ -8,7 +8,7 @@ from typing import Literal
 CategoriaEvento = Literal["reproduccion", "salud", "produccion", "financiero", "sistema"]
 TipoEvento = Literal[
     "parto", "mastitis", "secado", "gestacion", "celo", "veterinaria", "racion", "falta_recurso",
-    "compra", "construccion", "general",
+    "compra", "construccion", "general", "ternera", "condicion",
 ]
 
 

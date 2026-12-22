@@ -33,9 +33,31 @@ COLOR_PRIORIDAD = {Prioridad.URGENTE: T.ROJO, Prioridad.IMPORTANTE: T.TOXO_OSCUR
 NOMBRE_PRIORIDAD = {Prioridad.URGENTE: "Urxente", Prioridad.IMPORTANTE: "Esta semana",
                     Prioridad.AVISO: "Aviso"}
 COLOR_HITO = {"parto": ROSA_FUERTE, "secado": T.AZUL, "diagnostico": T.TOXO_OSCURO,
-              "inseminar": T.VERDE_OK}
+              "celo": T.VERDE_OK}
 NOMBRE_HITO = {"parto": "Parto", "secado": "Secar", "diagnostico": "Diagnóstico",
-               "inseminar": "Inseminar"}
+               "celo": "Celo"}
+
+
+def color_cc(cc: float):
+    if cc < 2.5:
+        return T.ROJO
+    if cc >= 4.0:
+        return T.TOXO_OSCURO
+    return T.VERDE_OK
+
+
+def medidor_cc(s, cc: float, r: pygame.Rect, texto: bool = True) -> None:
+    """Barra 1-5 con la zona ideal (2,75-3,5) marcada y un punto en el valor."""
+    pygame.draw.rect(s, (226, 232, 224), r, border_radius=r.h // 2)
+    a = r.x + int((2.75 - 1) / 4 * r.w)
+    b = r.x + int((3.5 - 1) / 4 * r.w)
+    pygame.draw.rect(s, (190, 228, 180), (a, r.y, b - a, r.h))
+    x = r.x + int((min(5, max(1, cc)) - 1) / 4 * r.w)
+    pygame.draw.circle(s, color_cc(cc), (x, r.centery), r.h // 2 + 3)
+    pygame.draw.circle(s, T.TINTA, (x, r.centery), r.h // 2 + 3, 1)
+    if texto:
+        T.texto(s, f"{cc:.2f}".replace(".", ","), (r.right + 8, r.centery), 12, color_cc(cc), True,
+                ancla="midleft")
 
 
 class PanelModal:
@@ -115,13 +137,14 @@ def pastilla(s, texto, pos, color, tam=11, ancla="midleft") -> pygame.Rect:
 class RebanoPanel(PanelModal):
     titulo = "O rebaño"
     COLS = (  # clave de orden, título, x relativa, ancho
-        ("nombre", "Vaca", 0, 200),
-        (None, "Crotal", 200, 130),
-        ("estado", "Estado", 330, 120),
-        ("leche", "Litros/día", 450, 92),
-        ("del", "Días leche", 542, 86),
-        ("partos", "Partos", 628, 62),
-        ("reproduccion", "Reproducción", 690, 220),
+        ("nombre", "Vaca", 0, 190),
+        (None, "Crotal", 190, 116),
+        ("estado", "Estado", 306, 104),
+        ("leche", "Litros/día", 410, 80),
+        ("del", "Días leche", 490, 78),
+        ("partos", "Partos", 568, 52),
+        ("cc", "Condición", 620, 110),
+        ("reproduccion", "Reproducción", 730, 174),
         (None, "Acciones", 910, 186),
     )
     ALTO_FILA = 30
@@ -230,19 +253,19 @@ class RebanoPanel(PanelModal):
             T.texto(s, v.nombre, (x0 + 34, cy), 14, T.TINTA, True, ancla="midleft")
             T.texto(s, "RG" if v.raza == "Rubia Galega" else "Fr", (x0 + 150, cy), 11, T.TINTA_SUAVE, True,
                     ancla="midleft")
-            T.texto(s, v.crotal, (x0 + 200, cy), 12, T.TINTA_SUAVE, ancla="midleft")
-            pastilla(s, v.etiqueta, (x0 + 330, cy), COLOR_ESTADO.get(v.etiqueta, T.ROJO))
+            T.texto(s, v.crotal, (x0 + 190, cy), 11, T.TINTA_SUAVE, ancla="midleft")
+            pastilla(s, v.etiqueta, (x0 + 306, cy), COLOR_ESTADO.get(v.etiqueta, T.ROJO))
             litros = v.leche_diaria(p["produccion_305d_kg"], g.racion_alta)
-            T.texto(s, f"{litros:.1f}" if v.en_lactacion else "—", (x0 + 450, cy), 14, T.TINTA, True,
+            T.texto(s, f"{litros:.1f}" if v.en_lactacion else "—", (x0 + 410, cy), 14, T.TINTA, True,
                     ancla="midleft")
-            T.texto(s, str(v.dias_en_leche) if v.en_lactacion else "—", (x0 + 542, cy), 14, T.TINTA,
+            T.texto(s, str(v.dias_en_leche) if v.en_lactacion else "—", (x0 + 490, cy), 14, T.TINTA,
                     ancla="midleft")
-            T.texto(s, str(v.partos), (x0 + 628, cy), 14, T.TINTA, ancla="midleft")
-            self._reproduccion(s, g, v, pygame.Rect(x0 + 690, cy - 9, 200, 18))
+            T.texto(s, str(v.partos), (x0 + 568, cy), 14, T.TINTA, ancla="midleft")
+            medidor_cc(s, v.cc, pygame.Rect(x0 + 620, cy - 3, 60, 6))
+            self._reproduccion(s, g, v, pygame.Rect(x0 + 730, cy - 9, 166, 18))
             bx = x0 + 910
             for etiqueta, metodo, color, activo in (
-                ("IA", "inseminar", ROSA_FUERTE, g.puede_inseminar(v.crotal)
-                 and v.estado is not EstadoReproductivo.INSEMINADA),
+                ("IA", "inseminar", ROSA_FUERTE, g.puede_inseminar(v.crotal)),
                 ("Secar", "secar", T.AZUL, v.en_lactacion),
                 ("Vet", "llamar_veterinario", T.VERDE_OK, True),
             ):
@@ -260,6 +283,10 @@ class RebanoPanel(PanelModal):
     def _reproduccion(s, g, v, r):
         p = g.params
         pygame.draw.rect(s, (226, 232, 224), r, border_radius=9)
+        if v.celo_detectado():
+            pygame.draw.rect(s, ROSA_FUERTE, r, border_radius=9)
+            T.texto(s, "EN CELO esta semana", r.center, 11, T.BLANCO, True, ancla="center")
+            return
         if v.estado is EstadoReproductivo.GESTANTE:
             frac, txt, col = v.dias_gestacion / p["gestacion_dias"], f"Gestante {v.dias_gestacion} d", T.ROSA
         elif v.estado is EstadoReproductivo.INSEMINADA:
@@ -295,9 +322,9 @@ class TareasPanel(PanelModal):
     def rueda(self, dy):
         self.scroll = max(0, self.scroll - dy)
 
-    def _hacer(self, tarea):
+    def _hacer(self, tarea, metodo=None):
         def f():
-            msg = getattr(self.servicio, tarea.accion)(tarea.crotal)
+            msg = getattr(self.servicio, metodo or tarea.accion)(tarea.crotal)
             self.anotar(msg)
             return msg
         return f
@@ -339,14 +366,22 @@ class TareasPanel(PanelModal):
             T.texto(s, t.detalle, (r.x + 20, r.y + 30), 12, T.TINTA_SUAVE, ancho_max=r.w - 180)
             T.texto(s, NOMBRE_PRIORIDAD[t.prioridad], (r.right - 168, r.y + 9), 11,
                     COLOR_PRIORIDAD[t.prioridad], True, ancla="topright")
+            b1 = pygame.Rect(r.right - 158, r.y + 12, 88, 30)
+            if t.tipo == "ternera":
+                self.boton(s, b1, "Criar", LILA, self._hacer(t), raton, activo=bool(t.accion))
+                self.boton(s, pygame.Rect(r.right - 62, r.y + 12, 50, 30), "Vender", T.TOXO,
+                           self._hacer(t, t.alternativa), raton, tam=11)
+                continue
             if t.accion:
-                verbo = {"llamar_veterinario": "Tratar", "secar": "Secar", "inseminar": "Inseminar"}[t.accion]
-                self.boton(s, pygame.Rect(r.right - 158, r.y + 12, 88, 30), verbo,
+                verbo = {"llamar_veterinario": "Tratar", "secar": "Secar", "inseminar": "Inseminar",
+                         "cambiar_racion_secas": "Controlar"}[t.accion]
+                self.boton(s, b1, verbo,
                            {"secar": T.AZUL, "inseminar": ROSA_FUERTE}.get(t.accion, T.VERDE_OK),
                            self._hacer(t), raton)
             elif t.tipo == "stock":
-                self.boton(s, pygame.Rect(r.right - 158, r.y + 12, 88, 30), "Comprar", T.TOXO,
-                           self._stock, raton)
+                self.boton(s, b1, "Comprar", T.TOXO, self._stock, raton)
+            elif t.tipo == "agua":
+                self.boton(s, b1, "Construir", T.TOXO, self._stock, raton)
             if t.crotal:
                 self.boton(s, pygame.Rect(r.right - 62, r.y + 12, 50, 30), "Ver", (238, 242, 236),
                            self._ver(g, t.crotal), raton)
@@ -361,7 +396,7 @@ class TareasPanel(PanelModal):
         pygame.draw.rect(s, (218, 227, 215), r, 1, border_radius=16)
         T.texto(s, "Próximas 8 semanas", (r.x + 20, r.y + 16), 20, T.TINTA, True)
         x = r.x + 20
-        for tipo in ("parto", "secado", "inseminar", "diagnostico"):
+        for tipo in ("parto", "secado", "celo", "diagnostico"):
             pygame.draw.circle(s, COLOR_HITO[tipo], (x + 5, r.y + 56), 5)
             x = T.texto(s, NOMBRE_HITO[tipo], (x + 14, r.y + 49), 12, T.TINTA_SUAVE, True).right + 16
         hitos = calendario(g, 8)

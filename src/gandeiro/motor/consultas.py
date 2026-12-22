@@ -5,6 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from enum import IntEnum
 
+from gandeiro.motor import biologia as bio
 from gandeiro.motor.animal import EstadoReproductivo, Salud, Vaca
 from gandeiro.motor.granja import Granja
 
@@ -23,12 +24,12 @@ def para_secar(g: Granja, v: Vaca) -> bool:
 FILTROS: dict[str, tuple[str, callable]] = {
     "todas": ("Todas", lambda g, v: True),
     "ordeno": ("En ordeño", lambda g, v: v.en_lactacion),
-    "inseminar": ("Para inseminar", lambda g, v: g.puede_inseminar(v.crotal)
-                  and v.estado is not EstadoReproductivo.INSEMINADA),
+    "inseminar": ("En celo", lambda g, v: g.puede_inseminar(v.crotal)),
     "gestantes": ("Gestantes", lambda g, v: v.estado is EstadoReproductivo.GESTANTE),
     "secar": ("Para secar", para_secar),
     "secas": ("Secas", lambda g, v: not v.en_lactacion and v.partos > 0),
     "novillas": ("Novillas", lambda g, v: v.partos == 0),
+    "cc": ("Condición mala", lambda g, v: v.cc < bio.CC_BAJA or (v.cc >= bio.CC_GORDA and v.partos > 0)),
     "enfermas": ("Enfermas", lambda g, v: v.salud is not Salud.SANA),
 }
 
@@ -48,6 +49,7 @@ COLUMNAS_ORDEN = {
     "leche": lambda g, v: -v.leche_diaria(g.params["produccion_305d_kg"], g.racion_alta),
     "del": lambda g, v: -v.dias_en_leche,
     "partos": lambda g, v: -v.partos,
+    "cc": lambda g, v: v.cc,
     "reproduccion": lambda g, v: (v.estado.value, -v.dias_gestacion),
 }
 
@@ -66,17 +68,25 @@ class Prioridad(IntEnum):
 @dataclass(frozen=True)
 class Tarea:
     prioridad: Prioridad
-    tipo: str          # tratar | secar | inseminar | parto | diagnostico | stock
+    tipo: str          # tratar | secar | inseminar | ternera | parto | diagnostico | stock | cc | secas
     texto: str
     detalle: str
-    crotal: str | None = None
+    crotal: str | None = None   # vaca afectada (o id de la cría en las terneras)
     accion: str | None = None   # nombre del método de Granja que la resuelve
+    alternativa: str | None = None   # segunda acción posible (p. ej. vender en vez de criar)
 
 
 def tareas_semana(g: Granja) -> list[Tarea]:
     """Lo que el jugador debería atender antes de avanzar la semana."""
     p = g.params
     tareas: list[Tarea] = []
+    for c in g.crias_pendientes:
+        plazas = g.plazas_libres()
+        det = (f"Hija de {c.madre} · {plazas} plazas libres · si no decides, se vende"
+               if plazas > 0 else f"Hija de {c.madre} · corrales llenos: solo se puede vender")
+        tareas.append(Tarea(Prioridad.URGENTE, "ternera", f"Ternera de {c.madre}", det, c.id,
+                            "criar_ternera" if plazas > 0 else None, "vender_ternera"))
+    gordas = 0
     for v in g.rebano:
         if v.salud is Salud.MASTITIS:
             tareas.append(Tarea(Prioridad.URGENTE, "tratar", f"Tratar a {v.nombre}",
@@ -87,13 +97,18 @@ def tareas_semana(g: Granja) -> list[Tarea]:
             tareas.append(Tarea(prio, "secar", f"Secar a {v.nombre}",
                                 f"Pare en {dias} días; el periodo seco es de {p['periodo_seco_dias']}",
                                 v.crotal, "secar"))
-        if FILTROS["inseminar"][1](g, v):
-            if v.partos == 0:
-                det = f"Novilla de {v.edad_dias // 30} meses, lista para la primera IA"
-            else:
-                det = f"{v.dias_en_leche} días en leche, ya pasó la espera voluntaria"
-            tareas.append(Tarea(Prioridad.IMPORTANTE, "inseminar", f"Inseminar a {v.nombre}",
+        if g.puede_inseminar(v.crotal):
+            det = "Celo detectado: solo dura esta semana"
+            if v.cc < bio.CC_BAJA:
+                det += f" (CC {v.cc_texto}: fertilidad baja)"
+            tareas.append(Tarea(Prioridad.URGENTE, "inseminar", f"Inseminar a {v.nombre}",
                                 det, v.crotal, "inseminar"))
+        if v.cc < bio.CC_BAJA and v.partos > 0:
+            motivo = "no sale en celo" if v.cc < bio.CC_ANESTRO else "le cuesta quedar gestante"
+            tareas.append(Tarea(Prioridad.AVISO, "cc", f"{v.nombre} está delgada",
+                                f"CC {v.cc_texto}: {motivo}. Prueba la ración de alta producción", v.crotal))
+        if not v.en_lactacion and v.partos > 0 and v.cc >= bio.CC_GORDA - 0.25:
+            gordas += 1
         if v.estado is EstadoReproductivo.GESTANTE:
             dias = p["gestacion_dias"] - v.dias_gestacion
             if 0 <= dias <= 14:
@@ -105,7 +120,15 @@ def tareas_semana(g: Granja) -> list[Tarea]:
                 tareas.append(Tarea(Prioridad.AVISO, "diagnostico", f"Diagnóstico de {v.nombre}",
                                     f"Se sabrá si está gestante en {max(0, dias)} días", v.crotal))
 
+    if gordas and not g.racion_secas_controlada:
+        tareas.append(Tarea(Prioridad.IMPORTANTE, "secas", "Controlar la ración de las secas",
+                            f"{gordas} seca{'s' if gordas > 1 else ''} con CC alta: más partos difíciles",
+                            None, "cambiar_racion_secas"))
     consumo = consumo_semanal(g)
+    agua_max = g.inventario.capacidad("agua") * p.get("agua_renovacion_semanal", 1.5)
+    if consumo.pop("agua") > agua_max:
+        tareas.append(Tarea(Prioridad.URGENTE, "agua", "Faltan bebederos",
+                            f"El rebaño bebe más de {agua_max:.0f} l/semana: construye otro bebedero"))
     for recurso, necesidad in consumo.items():
         hay = g.inventario.cantidad(recurso)
         if hay < necesidad:
@@ -128,7 +151,7 @@ def consumo_semanal(g: Granja) -> dict[str, float]:
 @dataclass(frozen=True)
 class Previsto:
     semana: int        # semanas desde hoy (0 = esta semana)
-    tipo: str          # parto | secado | diagnostico | inseminar
+    tipo: str          # parto | secado | diagnostico | celo
     vaca: str
     crotal: str
 
@@ -136,7 +159,7 @@ class Previsto:
 def calendario(g: Granja, semanas: int = 8) -> list[Previsto]:
     """Hitos previstos con el estado actual (sin contar decisiones futuras)."""
     p = g.params
-    pev, seco, gest = p["periodo_espera_voluntario_dias"], p["periodo_seco_dias"], p["gestacion_dias"]
+    seco, gest = p["periodo_seco_dias"], p["gestacion_dias"]
     out: list[Previsto] = []
 
     def añadir(dias: int, tipo: str, v: Vaca):
@@ -152,8 +175,10 @@ def calendario(g: Granja, semanas: int = 8) -> list[Previsto]:
                 añadir(restante - seco, "secado", v)
         elif v.estado is EstadoReproductivo.INSEMINADA:
             añadir(p["ciclo_estral_dias"] - v.dias_desde_ia, "diagnostico", v)
-        elif v.partos == 0:
-            añadir(15 * 30 - v.edad_dias, "inseminar", v)
-        elif v.en_lactacion:
-            añadir(pev - v.dias_en_leche, "inseminar", v)
+        else:
+            dias = bio.dias_hasta_celo(v, p)
+            if v.celo_detectado():
+                añadir(0, "celo", v)
+            elif dias is not None:
+                añadir(dias if dias > 0 else p["ciclo_estral_dias"], "celo", v)
     return sorted(out, key=lambda x: (x.semana, x.tipo, x.vaca))

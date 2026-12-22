@@ -7,12 +7,29 @@
   "edad_primer_parto_objetivo_meses": 24,
   "produccion_305d_kg": 9600,
   "precio_leche_eur_litro": 0.53,
-  "coste_racion_dia": {"lactacion": 6.5, "seca": 3.2, "novilla": 2.4},
+  "coste_racion_dia": {
+    "lactacion": 6.5,
+    "seca": 3.2,
+    "novilla": 2.4
+  },
   "extra_racion_alta_dia": 1.1,
-  "fertilidad_ia": 0.40,
+  "fertilidad_ia": 0.4,
   "riesgo_mastitis_semana": 0.012,
   "coste_ia": 25.0,
   "coste_veterinario": 60.0,
   "supresion_antibiotico_dias": 5,
-  "precio_ternero": 90.0
+  "precio_ternero": 90.0,
+  "probabilidad_celo_visible": 0.7,
+  "precio_ternera": 140.0,
+  "coste_racion_secas_controlada_dia": 2.6,
+  "coste_agua_m3": 0.6,
+  "riesgo_distocia": 0.05,
+  "riesgo_distocia_cc_alta": 0.18,
+  "edad_primera_ia_dias": 450,
+  "agua_renovacion_semanal": 1.5,
+  "precio_recursos": {
+    "pienso": 0.35,
+    "heno": 0.18,
+    "agua": 0.0006
+  }
 }

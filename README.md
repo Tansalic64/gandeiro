@@ -37,6 +37,22 @@ ejecutable que funciona en cualquier Windows 10/11 sin instalar Python.
 | `F5` | Guardado rápido en «Partida 1» |
 | `Esc` | Cierra el panel abierto (o sale del juego, con autoguardado) |
 
+## Cómo se juega la reproducción
+
+- **Celo**: cada vaca apta sale en celo cada 21 días. Solo se puede inseminar esa semana, y
+  alrededor de un 30 % de los celos son silentes (no se ven). Un celo sin aprovechar son 21 días perdidos.
+- **Condición corporal (CC, 1-5)**: las vacas pierden condición al inicio de la lactación y engordan
+  en el periodo seco si la ración no se controla. Por debajo de 2,5 cuesta que queden gestantes y por
+  debajo de 2,25 no salen en celo; por encima de 4 al parto hay más partos difíciles. La zona ideal
+  (2,75-3,5) aparece marcada en verde.
+- **Raciones**: «Ordeño: ración alta» frena la pérdida de condición (cuesta más); «Secas: controlada»
+  evita que engorden.
+- **Terneras**: la mitad de los partos son hembras. Puedes criarla (entra en la recría y será
+  novilla; la primera IA es a los 15 meses) o venderla. Si no decides esa semana, se vende sola.
+  Criar cuesta dinero durante dos años, pero hace crecer el rebaño.
+- **Agua**: los bebederos se rellenan solos; si el rebaño crece más de lo que cubren, hay que
+  construir otro.
+
 ## Partidas guardadas
 
 El juego se autoguarda cada 4 semanas y al salir. Además hay tres ranuras manuales.
