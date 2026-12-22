@@ -7,11 +7,14 @@ from typing import Callable
 
 import pygame
 
+from gandeiro import partidas
 from gandeiro.interfaz import tema as T
 from gandeiro.interfaz.escena import Escena, dibujar_vaca
 from gandeiro.interfaz.formateador_eventos import formatear_evento
 from gandeiro.interfaz.gestion import GestionPanel
+from gandeiro.interfaz.paneles import PartidaPanel, RebanoPanel, TareasPanel
 from gandeiro.motor.animal import EstadoReproductivo
+from gandeiro.motor.consultas import Prioridad, tareas_semana
 from gandeiro.motor.granja import Granja
 from gandeiro.servicios import PartidaService
 
@@ -35,6 +38,8 @@ class Boton:
     activo: Callable[[], bool] = lambda: True
     grande: bool = False
     pulsado: float = 0.0
+    tam: int = 15
+    contador: Callable[[], int] | None = None
 
     def dibujar(self, s, raton):
         on = self.activo()
@@ -46,8 +51,14 @@ class Boton:
         encima = on and self.rect.collidepoint(raton)
         pygame.draw.rect(s, tuple(min(255, c + 18) for c in color) if encima else color, r, border_radius=14)
         pygame.draw.rect(s, T.TINTA, r, 2, border_radius=14)
-        txt = T.TINTA if color == T.TOXO or not on else T.BLANCO
-        T.texto(s, self.etiqueta(), r.center, 22 if self.grande else 15, txt, True, ancla="center")
+        txt = T.TINTA if color in (T.TOXO, (238, 242, 236)) or not on else T.BLANCO
+        T.texto(s, self.etiqueta(), r.center, 22 if self.grande else self.tam, txt, True, ancla="center")
+        n = self.contador() if self.contador else 0
+        if n:
+            c = (r.right - 4, r.top + 2)
+            pygame.draw.circle(s, T.ROJO, c, 11)
+            pygame.draw.circle(s, T.BLANCO, c, 11, 2)
+            T.texto(s, str(n), c, 12, T.BLANCO, True, ancla="center")
 
 
 class App:
@@ -69,7 +80,66 @@ class App:
         self.saldo_visible = self.granja.dinero
         self.saldos = [self.granja.dinero]
         self.gestion = GestionPanel()
+        self.rebano_panel = RebanoPanel(self.servicio, self._seleccionar, self._anotar)
+        self.tareas_panel = TareasPanel(self.servicio, self._seleccionar, self._anotar, self.abrir_gestion)
+        self.partida_panel = PartidaPanel(lambda: self.granja, self.cambiar_granja, self._anotar)
+        self.paneles = [self.rebano_panel, self.tareas_panel, self.partida_panel, self.gestion]
         self._crear_botones()
+
+    # ------------------------------------------------------------ partida
+    def cambiar_granja(self, granja: Granja, mensaje: str) -> None:
+        """Sustituye la partida en curso (al cargar o empezar una nueva)."""
+        self.granja = granja
+        self.servicio.granja = granja
+        for panel in (self.rebano_panel, self.tareas_panel):
+            panel.servicio = self.servicio
+        self.escena = Escena(granja)
+        self.sel = granja.rebano[0]
+        self.parcela_sel = granja.parcelas[0].id
+        self.diario = [mensaje]
+        self.saldos = self._serie_saldos(granja)
+        self.saldo_visible = granja.dinero
+        self.toast = (mensaje, 3.5)
+        self._crear_botones()
+
+    @staticmethod
+    def _serie_saldos(granja: Granja) -> list[float]:
+        """Reconstruye la evolución del saldo hacia atrás a partir del historial."""
+        serie = [granja.dinero]
+        for r in reversed(granja.historial[-25:]):
+            serie.append(serie[-1] - r.balance)
+        return serie[::-1]
+
+    def _seleccionar(self, vaca) -> None:
+        self.sel = vaca
+
+    def guardar_rapido(self, ranura: str = "1") -> None:
+        try:
+            partidas.guardar(self.granja, ranura)
+            msg = f"Partida guardada en {partidas.NOMBRES[ranura]}."
+        except OSError as exc:
+            msg = f"No se pudo guardar: {exc.strerror or exc}"
+        self._anotar(msg)
+        self.toast = (msg, 3.0)
+
+    def _autoguardar(self) -> None:
+        try:
+            partidas.guardar(self.granja, "auto")
+        except OSError:
+            pass  # el autoguardado nunca debe interrumpir la partida
+
+    def _panel_visible(self):
+        return next((p for p in self.paneles if p.visible), None)
+
+    def _alternar(self, panel) -> None:
+        abierto = panel.visible
+        for p in self.paneles:
+            p.cerrar()
+        if not abierto:
+            panel.abrir()
+
+    def _pendientes(self) -> int:
+        return sum(t.prioridad <= Prioridad.IMPORTANTE for t in tareas_semana(self.granja))
 
     # ------------------------------------------------------------ ventana
     @staticmethod
@@ -126,8 +196,15 @@ class App:
             Boton(pygame.Rect(x0, y + 50, PANEL_W - 32, 34),
                   lambda: "Ración: alta producción" if g.racion_alta else "Ración: estándar",
                   lambda: self._anotar(self.servicio.cambiar_racion()), (120, 92, 190)),
-            Boton(pygame.Rect(1030, 18, 200, 40), lambda: "Gestión da granxa",
-                self.abrir_gestion, T.TOXO),
+            Boton(pygame.Rect(904, 22, 80, 38), lambda: "Rebaño",
+                  lambda: self._alternar(self.rebano_panel), (238, 242, 236), tam=13),
+            Boton(pygame.Rect(990, 22, 80, 38), lambda: "Tarefas",
+                  lambda: self._alternar(self.tareas_panel), (238, 242, 236), tam=13,
+                  contador=self._pendientes),
+            Boton(pygame.Rect(1076, 22, 80, 38), lambda: "Granxa",
+                  lambda: self._alternar(self.gestion), (238, 242, 236), tam=13),
+            Boton(pygame.Rect(1162, 22, 80, 38), lambda: "Partida",
+                  lambda: self._alternar(self.partida_panel), (238, 242, 236), tam=13),
             Boton(pygame.Rect(PANEL_X, 688, PANEL_W, 56), lambda: "Avanzar semana",
                   self.avanzar, T.TOXO, grande=True),
         ]
@@ -140,8 +217,12 @@ class App:
         n = len(r.eventos)
         extra = f", {n} novidade{'s' if n != 1 else ''}" if n else ""
         self.toast = (f"Semana {r.semana}: {T.euros(r.balance, True)}{extra}", 4.0)
+        if r.semana % partidas.CADA_SEMANAS == 0:
+            self._autoguardar()
 
     def abrir_gestion(self):
+        for p in self.paneles:
+            p.cerrar()
         self.gestion.abrir()
 
     # --------------------------------------------------------------- bucle
@@ -150,16 +231,28 @@ class App:
         while True:
             dt = self.reloj.tick(60) / 1000 if not captura else 1 / 30
             for ev in pygame.event.get():
+                abierto = self._panel_visible()
                 if ev.type == pygame.QUIT or (ev.type == pygame.KEYDOWN and ev.key == pygame.K_ESCAPE):
-                    if self.gestion.visible:
-                        self.gestion.cerrar()
+                    if abierto and ev.type == pygame.KEYDOWN:
+                        abierto.cerrar()
                         continue
+                    if not captura and self.granja.semana > 0:
+                        self._autoguardar()
                     pygame.quit()
                     return
-                if ev.type == pygame.KEYDOWN and ev.key == pygame.K_g:
-                    self.gestion.visible = not self.gestion.visible
+                if ev.type == pygame.MOUSEWHEEL and abierto:
+                    abierto.rueda(ev.y)
                     continue
-                if ev.type == pygame.KEYDOWN and ev.key == pygame.K_SPACE:
+                if ev.type == pygame.KEYDOWN:
+                    atajos = {pygame.K_g: self.gestion, pygame.K_r: self.rebano_panel,
+                              pygame.K_t: self.tareas_panel, pygame.K_F9: self.partida_panel}
+                    if ev.key in atajos:
+                        self._alternar(atajos[ev.key])
+                        continue
+                    if ev.key == pygame.K_F5:
+                        self.guardar_rapido("1")
+                        continue
+                if ev.type == pygame.KEYDOWN and ev.key == pygame.K_SPACE and not abierto:
                     self.avanzar()
                 if ev.type == pygame.KEYDOWN and ev.key == pygame.K_TAB:
                     i = self.granja.rebano.index(self.sel)
@@ -176,10 +269,23 @@ class App:
                 return
 
     def _click(self, pos):
-        if self.gestion.visible:
+        abierto = self._panel_visible()
+        if abierto and pos[1] < 72:
+            # la barra superior sigue activa: permite saltar de un panel a otro
+            for b in self.botones:
+                if b.rect.y == 22 and b.rect.collidepoint(pos):
+                    b.pulsado = 0.12
+                    b.accion()
+                    return
+        if abierto is self.gestion:
             mensaje = self.gestion.procesar_click(pos, self.granja)
             if mensaje:
                 self._anotar(mensaje)
+                self.toast = (mensaje, 3.0)
+            return
+        if abierto:
+            mensaje = abierto.procesar_click(pos)
+            if mensaje:
                 self.toast = (mensaje, 3.0)
             return
         for b in self.botones:
@@ -222,8 +328,10 @@ class App:
         raton = self._a_lienzo(pygame.mouse.get_pos())
         for b in self.botones:
             b.dibujar(s, raton)
-        if self.gestion.visible:
-            self.gestion.dibujar(s, self.granja, raton)
+        abierto = self._panel_visible()
+        if abierto:
+            abierto.dibujar(s, self.granja, raton)
+            self._toast(s)
 
     def _esquinas_redondas(self, s):
         m = pygame.Surface(VISTA.size, pygame.SRCALPHA)
@@ -240,17 +348,17 @@ class App:
         tarjeta(s, barra, radio=20)
         T.texto(s, "Gandeiro", (36, 16), 34, T.TINTA, True)
         T.texto(s, "O Relevo", (200, 32), 16, T.TOXO_OSCURO, True)
-        x = 330
-        for titulo, valor in (("Semana", f"{g.semana}  ·  {T.fecha_gl(g.fecha)}"),
-                              ("Leite", f"{g.precio_leche:.3f} €/l".replace(".", ","))):
+        x = 296
+        for titulo, valor, ancho in (("Semana", f"{g.semana}  ·  {T.fecha_gl(g.fecha)}", 200),
+                                     ("Leite", f"{g.precio_leche:.3f} €/l".replace(".", ","), 120)):
             T.texto(s, titulo, (x, 18), 12, T.TINTA_SUAVE, True)
             T.texto(s, valor, (x, 34), 20, T.TINTA, True)
-            x += 250
-        T.texto(s, "Saldo", (830, 18), 12, T.TINTA_SUAVE, True)
+            x += ancho
+        T.texto(s, "Saldo", (628, 18), 12, T.TINTA_SUAVE, True)
         color = T.TINTA if self.saldo_visible >= 0 else T.ROJO
-        T.texto(s, T.euros(self.saldo_visible), (830, 32), 24, color, True)
+        T.texto(s, T.euros(self.saldo_visible), (628, 32), 24, color, True)
         # evolución del saldo
-        zona = pygame.Rect(1030, 22, 200, 40)
+        zona = pygame.Rect(770, 22, 120, 40)
         pygame.draw.rect(s, (238, 246, 232), zona, border_radius=10)
         datos = self.saldos[-26:]
         if len(datos) > 1:
@@ -261,7 +369,7 @@ class App:
             pygame.draw.lines(s, T.VERDE_OK, False, pts, 3)
             pygame.draw.circle(s, T.VERDE_OK, pts[-1], 4)
         else:
-            T.texto(s, "evolución del saldo", zona.center, 12, T.TINTA_SUAVE, ancla="center")
+            T.texto(s, "saldo", zona.center, 12, T.TINTA_SUAVE, ancla="center")
 
     def _toast(self, s):
         if not self.toast:

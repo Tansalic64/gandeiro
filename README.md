@@ -23,7 +23,28 @@ ejecutable que funciona en cualquier Windows 10/11 sin instalar Python.
     uv run pytest
     uv run gandeiro --captura captura.png --semanas 5   # captura sin ventana
 
-Controles: clic en una vaca para ver su ficha, `Espacio` avanza la semana, `Tab` cambia de vaca.
+## Controles
+
+| Tecla / botón | Acción |
+|---|---|
+| Clic en una vaca | Ver su ficha |
+| `Espacio` / «Avanzar semana» | Avanza la simulación 7 días |
+| `Tab` | Siguiente vaca |
+| `R` / «Rebaño» | Tabla del rebaño con filtros, orden y acciones por vaca |
+| `T` / «Tarefas» | Tareas de la semana por prioridad y calendario de 8 semanas |
+| `G` / «Granxa» | Parcelas, instalaciones e inventario |
+| `F9` / «Partida» | Guardar, cargar o empezar una partida nueva |
+| `F5` | Guardado rápido en «Partida 1» |
+| `Esc` | Cierra el panel abierto (o sale del juego, con autoguardado) |
+
+## Partidas guardadas
+
+El juego se autoguarda cada 4 semanas y al salir. Además hay tres ranuras manuales.
+
+- Windows: `%APPDATA%\Gandeiro\partidas`
+- Linux: `~/.local/share/gandeiro/partidas`
+
+Para empezar directamente con una partida: `uv run gandeiro --cargar 1` (o `auto`, `2`, `3`).
 La ventana se puede redimensionar; el juego se escala manteniendo la proporción.
 
 ## Estructura
