@@ -530,13 +530,16 @@ class PartidaPanel(PanelModal):
             return f"Cargada {partidas.NOMBRES[ranura]}."
         return f
 
-    def _nueva(self):
-        if self._pide_confirmacion("nueva"):
-            return None
-        self.cambiar_granja(Granja.nueva_partida(int(time.time()) % 100_000),
-                            "Nueva partida: herdas outra explotación.")
-        self.cerrar()
-        return "Nueva partida."
+    def _nueva(self, modo: str):
+        def f():
+            if self._pide_confirmacion("nueva" + modo):
+                return None
+            self.cambiar_granja(Granja.nueva_partida(int(time.time()) % 100_000, modo=modo),
+                                "Nueva campaña: herdas a explotación da familia." if modo == "campana"
+                                else "Nueva partida libre: herdas outra explotación.")
+            self.cerrar()
+            return "Nueva partida."
+        return f
 
     def contenido(self, s, g, raton):
         info = self._listado()
@@ -550,6 +553,8 @@ class PartidaPanel(PanelModal):
             T.texto(s, partidas.NOMBRES[ranura], (r.x + 22, r.y + 18), 21, T.TINTA, True)
             if auto:
                 pastilla(s, "automática", (r.x + 186, r.y + 32), T.TOXO_OSCURO, 11)
+            if datos and datos.get("modo") == "campana":
+                pastilla(s, "campaña", (r.right - 22, r.y + 32), (120, 92, 190), 11, ancla="midright")
             if datos:
                 inicio = datetime.fromisoformat(datos["fecha_inicio"]).date()
                 fecha = inicio + timedelta(weeks=datos["semana"])
@@ -576,10 +581,12 @@ class PartidaPanel(PanelModal):
             self.boton(s, pygame.Rect(r.right - 182, by, 160, 34),
                        "¿Perder la actual?" if armado else "Cargar",
                        T.ROJO if armado else T.AZUL, self._cargar(ranura), raton, activo=bool(datos))
-        armado = self._armado("nueva")
-        self.boton(s, pygame.Rect(86, 612, 200, 38), "¿Seguro? Pulsa otra vez" if armado else "Nueva partida",
-                   T.ROJO if armado else T.TOXO, self._nueva, raton, tam=14)
-        T.texto(s, "Carpeta de partidas:", (310, 614), 12, T.TINTA_SUAVE, True)
-        T.texto(s, str(partidas.carpeta()), (310, 632), 12, T.TINTA_SUAVE, ancho_max=870)
+        for k, (modo, nombre) in enumerate((("campana", "Nueva campaña"), ("libre", "Modo libre"))):
+            armado = self._armado("nueva" + modo)
+            self.boton(s, pygame.Rect(86 + k * 210, 612, 200, 38), "¿Seguro? Pulsa otra vez" if armado else nombre,
+                       T.ROJO if armado else (T.TOXO if modo == "campana" else (238, 242, 236)),
+                       self._nueva(modo), raton, tam=14)
+        T.texto(s, "Carpeta de partidas:", (520, 614), 12, T.TINTA_SUAVE, True)
+        T.texto(s, str(partidas.carpeta()), (520, 632), 12, T.TINTA_SUAVE, ancho_max=660)
         T.texto(s, "F5 guarda en Partida 1 · F9 abre este panel", (1194, 690), 12, T.TINTA_SUAVE,
                 ancla="topright")

@@ -20,6 +20,7 @@ def main() -> None:
     ap.add_argument("--semilla", type=int, default=2026)
     ap.add_argument("--captura", help="guardar una captura PNG y salir (sin ventana)")
     ap.add_argument("--semanas", type=int, default=0, help="semanas a simular antes de mostrar")
+    ap.add_argument("--libre", action="store_true", help="partida en modo libre (sin campaña)")
     ap.add_argument("--cargar", metavar="RANURA", choices=("auto", "1", "2", "3"),
                     help="empezar cargando una partida guardada")
     args = ap.parse_args()
@@ -43,7 +44,7 @@ def main() -> None:
         except (OSError, ErrorPartida) as exc:
             sys.exit(f"No se pudo cargar la ranura {args.cargar}: {exc}")
     else:
-        granja = Granja.nueva_partida(args.semilla)
+        granja = Granja.nueva_partida(args.semilla, modo="libre" if args.libre else "campana")
     app = App(granja)
     for _ in range(args.semanas):
         app.avanzar()

@@ -17,12 +17,14 @@ from pathlib import Path
 from gandeiro import __version__
 from gandeiro.motor.animal import EstadoReproductivo, Salud, Vaca
 from gandeiro.motor.biologia import Cria
+from gandeiro.motor.campana import EstadoCampana
+from gandeiro.motor.economia import Prestamo
 from gandeiro.motor.eventos import EventoSimulacion
 from gandeiro.motor.granja import Granja, ResumenSemana, cargar_parametros
 from gandeiro.motor.infraestructura import Instalacion, Inventario, Parcela
 from gandeiro.motor.sanidad import Calidad, EstadoSanitario, primera_campana
 
-FORMATO = 4   # 2: celo y crías · 3: campo y clima · 4: sanidad y calidad de la leche
+FORMATO = 5   # 2: celo y crías · 3: campo y clima · 4: sanidad · 5: economía y campaña
 
 
 class ErrorPartida(Exception):
@@ -74,6 +76,13 @@ def granja_a_dict(g: Granja) -> dict:
         "bioseguridad": list(g.bioseguridad),
         "sanidad": asdict(g.sanidad),
         "calidad": [asdict(c) for c in g.calidad],
+        "modo": g.modo,
+        "inversiones": list(g.inversiones),
+        "prestamos": [asdict(x) for x in g.prestamos],
+        "persoal": list(g.persoal),
+        "horas_extra": g.horas_extra,
+        "campana": asdict(g.campana),
+        "game_over": g.game_over,
         "pendientes_gasto": g._pendientes_gasto,
         "pendientes_eventos": [_evento_a_dict(e) for e in g._pendientes_eventos],
         "rng": {"version": version, "estado": list(estado), "gauss": gauss},
@@ -134,6 +143,13 @@ def granja_desde_dict(d: dict) -> Granja:
             bioseguridad=list(d.get("bioseguridad", [])),
             sanidad=EstadoSanitario(**_solo_campos(EstadoSanitario, d.get("sanidad", {}))),
             calidad=[Calidad(**_solo_campos(Calidad, c)) for c in d.get("calidad", [])],
+            modo=d.get("modo", "libre"),
+            inversiones=list(d.get("inversiones", [])),
+            prestamos=[Prestamo(**_solo_campos(Prestamo, x)) for x in d.get("prestamos", [])],
+            persoal=list(d.get("persoal", [])),
+            horas_extra=d.get("horas_extra", 0.0),
+            campana=EstadoCampana(**_solo_campos(EstadoCampana, d.get("campana", {}))),
+            game_over=d.get("game_over", ""),
         )
         if g.sanidad.proxima_campana < 0:   # partidas anteriores a la fase 4
             g.sanidad.proxima_campana = primera_campana(g)
@@ -178,6 +194,7 @@ def resumen(ruta: Path) -> dict | None:
     try:
         d = json.loads(Path(ruta).read_text(encoding="utf-8"))
         return {"semana": d["semana"], "dinero": d["dinero"], "vacas": len(d["rebano"]),
-                "guardada": d.get("guardada", ""), "fecha_inicio": d["fecha_inicio"]}
+                "guardada": d.get("guardada", ""), "fecha_inicio": d["fecha_inicio"],
+                "modo": d.get("modo", "libre")}
     except (OSError, ValueError, KeyError, TypeError):
         return None

@@ -6,7 +6,7 @@ from dataclasses import dataclass
 from enum import IntEnum
 
 from gandeiro.motor import biologia as bio
-from gandeiro.motor import campo, clima, sanidad
+from gandeiro.motor import campana, campo, clima, economia, sanidad
 from gandeiro.motor.animal import EstadoReproductivo, Salud, Vaca
 from gandeiro.motor.granja import Granja
 
@@ -134,6 +134,7 @@ def tareas_semana(g: Granja) -> list[Tarea]:
     tareas.extend(_tareas_comida(g))
     tareas.extend(_tareas_campo(g))
     tareas.extend(_tareas_sanidad(g))
+    tareas.extend(_tareas_economia(g))
     return sorted(tareas, key=lambda t: (t.prioridad, t.tipo, t.texto))
 
 
@@ -231,6 +232,27 @@ def _tareas_sanidad(g: Granja) -> list[Tarea]:
     if S.inmovilizada(g):
         tareas.append(Tarea(Prioridad.IMPORTANTE, "inmovilizada", "Explotación inmovilizada",
                             f"{est.inmovilizada_hasta - g.semana} semanas sin vender animales para vida", None))
+    return tareas
+
+
+def _tareas_economia(g: Granja) -> list[Tarea]:
+    tareas = []
+    h, disp = economia.horas_necesarias(g)["total"], economia.horas_disponibles(g)
+    if h > disp:
+        tareas.append(Tarea(Prioridad.IMPORTANTE, "trabajo", "Demasiado trabajo",
+                            f"{h:.0f} h de {disp:.0f} posibles: contrata ayuda o invierte en maquinaria", None))
+    if g.dinero < 0:
+        tareas.append(Tarea(Prioridad.URGENTE, "banco", "Caja en números rojos",
+                            f"Pagas intereses; por debajo de -{economia.LIMITE_DESCUBIERTO:,.0f} € llega la bancarrota"
+                            .replace(",", "."), None))
+    cap = campana.capitulo_actual(g) if g.modo == "campana" else None
+    if cap:
+        faltan = cap.semana_fin - g.semana
+        pendientes = [o.texto for o in cap.objetivos if not o.cumple(g)]
+        if faltan <= 6 and pendientes:
+            tareas.append(Tarea(Prioridad.AVISO, "campana", f"Capítulo «{cap.titulo}»: quedan {faltan} semanas",
+                                f"Falta: {pendientes[0].lower()}" + (f" y {len(pendientes) - 1} más" if len(pendientes) > 1
+                                                                     else ""), None))
     return tareas
 
 

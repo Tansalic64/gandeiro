@@ -9,11 +9,13 @@ import pygame
 
 from gandeiro import partidas
 from gandeiro.interfaz import tema as T
+from gandeiro.interfaz.campana_ui import CampanaPanel, FinPartidaPanel, PreguntaPanel
 from gandeiro.interfaz.escena import Escena, dibujar_vaca
 from gandeiro.interfaz.formateador_eventos import formatear_evento
 from gandeiro.interfaz.gestion import GestionPanel
 from gandeiro.interfaz.paneles import PartidaPanel, RebanoPanel, TareasPanel, medidor_cc
 from gandeiro.interfaz.sanidade import ContasPanel, SanidadePanel
+from gandeiro.motor import campana as campana_motor
 from gandeiro.motor.animal import EstadoReproductivo
 from gandeiro.motor.consultas import Prioridad, tareas_semana
 from gandeiro.motor.granja import Granja
@@ -85,9 +87,14 @@ class App:
         self.tareas_panel = TareasPanel(self.servicio, self._seleccionar, self._anotar, self.abrir_gestion)
         self.partida_panel = PartidaPanel(lambda: self.granja, self.cambiar_granja, self._anotar)
         self.sanidade_panel = SanidadePanel(self.servicio, self._seleccionar, self._anotar)
-        self.contas_panel = ContasPanel()
+        self.contas_panel = ContasPanel(self.servicio, self._anotar)
+        self.campana_panel = CampanaPanel()
+        self.pregunta_panel = PreguntaPanel(self.servicio, self._anotar)
+        self.fin_panel = FinPartidaPanel(lambda: self._alternar(self.partida_panel), self._nueva_campana)
         self.paneles = [self.rebano_panel, self.tareas_panel, self.partida_panel, self.gestion,
-                        self.sanidade_panel, self.contas_panel]
+                        self.sanidade_panel, self.contas_panel, self.campana_panel, self.pregunta_panel,
+                        self.fin_panel]
+        self._mostrar_intro()
         self._crear_botones()
 
     # ------------------------------------------------------------ partida
@@ -95,7 +102,8 @@ class App:
         """Sustituye la partida en curso (al cargar o empezar una nueva)."""
         self.granja = granja
         self.servicio.granja = granja
-        for panel in (self.rebano_panel, self.tareas_panel, self.sanidade_panel):
+        for panel in (self.rebano_panel, self.tareas_panel, self.sanidade_panel, self.contas_panel,
+                      self.pregunta_panel):
             panel.servicio = self.servicio
         self.escena = Escena(granja)
         self.sel = granja.rebano[0]
@@ -105,6 +113,28 @@ class App:
         self.saldo_visible = granja.dinero
         self.toast = (mensaje, 3.5)
         self._crear_botones()
+        for p in self.paneles:
+            p.cerrar()
+        self._mostrar_intro()
+
+    def _mostrar_intro(self) -> None:
+        """Al empezar una campaña se presenta el primer capítulo."""
+        c = self.granja.campana
+        if self.granja.modo == "campana" and not c.intro_vista:
+            c.intro_vista = True
+            self.campana_panel.abrir()
+
+    def _nueva_campana(self):
+        self.cambiar_granja(Granja.nueva_partida(self.granja.semana * 31 + 7, modo="campana"),
+                            "Nueva campaña: herdas a explotación da familia.")
+
+    def _bloqueado(self) -> bool:
+        return bool(self.granja.game_over or self.granja.campana.pregunta_pendiente)
+
+    def _chip_campana(self) -> pygame.Rect | None:
+        if self.granja.modo != "campana":
+            return None
+        return pygame.Rect(VISTA.right - 330, VISTA.y + 14, 316, 34)
 
     @staticmethod
     def _serie_saldos(granja: Granja) -> list[float]:
@@ -222,6 +252,9 @@ class App:
         ]
 
     def avanzar(self):
+        if self._bloqueado():
+            self._abrir_pendiente()
+            return
         r = self.servicio.avanzar_semana()
         for e in r.eventos:
             self._anotar(formatear_evento(e))
@@ -229,8 +262,19 @@ class App:
         n = len(r.eventos)
         extra = f", {n} novidade{'s' if n != 1 else ''}" if n else ""
         self.toast = (f"Semana {r.semana}: {T.euros(r.balance, True)}{extra}", 4.0)
-        if r.semana % partidas.CADA_SEMANAS == 0:
+        if r.semana % partidas.CADA_SEMANAS == 0 and not self.granja.game_over:
             self._autoguardar()
+        self._abrir_pendiente()
+
+    def _abrir_pendiente(self) -> None:
+        if self.granja.game_over:
+            for p in self.paneles:
+                p.cerrar()
+            self.fin_panel.abrir()
+        elif self.granja.campana.pregunta_pendiente:
+            for p in self.paneles:
+                p.cerrar()
+            self.pregunta_panel.abrir()
 
     def abrir_gestion(self):
         for p in self.paneles:
@@ -246,7 +290,8 @@ class App:
                 abierto = self._panel_visible()
                 if ev.type == pygame.QUIT or (ev.type == pygame.KEYDOWN and ev.key == pygame.K_ESCAPE):
                     if abierto and ev.type == pygame.KEYDOWN:
-                        abierto.cerrar()
+                        if abierto not in (self.pregunta_panel, self.fin_panel):
+                            abierto.cerrar()
                         continue
                     if not captura and self.granja.semana > 0:
                         self._autoguardar()
@@ -257,8 +302,9 @@ class App:
                     continue
                 if ev.type == pygame.KEYDOWN:
                     atajos = {pygame.K_g: self.gestion, pygame.K_r: self.rebano_panel,
-                              pygame.K_t: self.tareas_panel, pygame.K_F9: self.partida_panel}
-                    if ev.key in atajos:
+                              pygame.K_t: self.tareas_panel, pygame.K_F9: self.partida_panel,
+                              pygame.K_o: self.campana_panel}
+                    if ev.key in atajos and abierto not in (self.pregunta_panel, self.fin_panel):
                         self._alternar(atajos[ev.key])
                         continue
                     if ev.key == pygame.K_F5:
@@ -282,6 +328,15 @@ class App:
 
     def _click(self, pos):
         abierto = self._panel_visible()
+        if abierto in (self.pregunta_panel, self.fin_panel):
+            mensaje = abierto.procesar_click(pos)
+            if mensaje:
+                self.toast = (mensaje, 2.5)
+            return
+        chip = self._chip_campana()
+        if not abierto and chip and chip.collidepoint(pos):
+            self._alternar(self.campana_panel)
+            return
         if abierto and pos[1] < 72:
             # la barra superior sigue activa: permite saltar de un panel a otro
             for b in self.botones:
@@ -333,6 +388,7 @@ class App:
         pygame.draw.rect(s, T.TINTA, marco, border_radius=22)
         self.escena.dibujar(s, VISTA.topleft, self.sel, self.parcela_sel)
         self._esquinas_redondas(s)
+        self._dibujar_chip_campana(s)
         self._toast(s)
         self._ficha(s)
         self._indicadores(s)
@@ -344,6 +400,25 @@ class App:
         if abierto:
             abierto.dibujar(s, self.granja, raton)
             self._toast(s)
+
+    def _dibujar_chip_campana(self, s):
+        r = self._chip_campana()
+        cap = campana_motor.capitulo_actual(self.granja)
+        if r is None:
+            return
+        raton = self._a_lienzo(pygame.mouse.get_pos())
+        pygame.draw.rect(s, (255, 246, 214), r, border_radius=17)
+        pygame.draw.rect(s, T.TOXO_OSCURO if r.collidepoint(raton) else T.TINTA, r, 2, border_radius=17)
+        if cap is None:
+            total = sum(self.granja.campana.estrellas)
+            T.texto(s, f"Campaña terminada · {total}/12 estrellas", r.center, 14, T.TINTA, True, ancla="center")
+            return
+        hechos = sum(o.cumple(self.granja) for o in cap.objetivos)
+        n = self.granja.campana.capitulo + 1
+        T.texto(s, f"Cap. {n} · {cap.titulo}", (r.x + 16, r.centery), 13, T.TINTA, True, ancla="midleft",
+                ancho_max=170)
+        T.texto(s, f"{hechos}/4 · {cap.semana_fin - self.granja.semana} sem", (r.right - 14, r.centery), 13,
+                T.VERDE_OK if hechos >= 3 else T.TOXO_OSCURO, True, ancla="midright")
 
     def _esquinas_redondas(self, s):
         m = pygame.Surface(VISTA.size, pygame.SRCALPHA)
@@ -378,6 +453,8 @@ class App:
         entrada = min(1, (4.0 - vida) * 5)
         salida = min(1, vida * 3)
         y = VISTA.y + 14 - (1 - min(entrada, salida)) * 60
+        if self._panel_visible():   # con un panel abierto, abajo para no tapar títulos ni pestañas
+            y = ALTO - 22 + (1 - min(entrada, salida)) * 60 - 40
         img = T.fuente(18, True).render(txt, True, T.BLANCO)
         r = img.get_rect(midtop=(VISTA.centerx, int(y))).inflate(36, 18)
         pygame.draw.rect(s, T.TINTA, r, border_radius=16)

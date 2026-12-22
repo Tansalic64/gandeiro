@@ -65,6 +65,21 @@ class PartidaService:
     def vender_vaca(self, crotal: str) -> str:
         return self.granja.vender_vaca(crotal)
 
+    def comprar_inversion(self, clave: str) -> str:
+        return self.granja.comprar_inversion(clave)
+
+    def pedir_prestamo(self, oferta: str) -> str:
+        return self.granja.pedir_prestamo(oferta)
+
+    def amortizar_prestamo(self, indice: str) -> str:
+        return self.granja.amortizar_prestamo(indice)
+
+    def contratar(self, tipo: str) -> str:
+        return self.granja.contratar(tipo)
+
+    def despedir(self, tipo: str) -> str:
+        return self.granja.despedir(tipo)
+
     def comprar_parcela(self, parcela_id: str) -> str:
         return self.granja.comprar_parcela(parcela_id)
 

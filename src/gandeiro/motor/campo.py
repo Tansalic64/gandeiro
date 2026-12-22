@@ -47,9 +47,10 @@ class Necesidades:
 
 def necesidades_semana(g: Granja) -> Necesidades:
     pienso = forraje = pastable = 0.0
+    eficiencia = 0.95 if "unifeed" in getattr(g, "inversiones", []) else 1.0   # carro mezclador
     for v in g.rebano:
         c, f = racion_dia(v, g.racion_alta, g.racion_secas_controlada)
-        pienso += 7 * c
+        pienso += 7 * c * eficiencia
         forraje += 7 * f
         if v.partos > 0:
             pastable += 7 * f * FRACCION_PASTO
@@ -144,6 +145,8 @@ def ensilar(g: Granja, parcela_id: str) -> str:
         return f"En {p.nombre} no hay nada que cosechar hasta que vuelva a ser prado."
     sobra = g.inventario.almacenar("silo", kg)
     guardado = kg - sobra
+    g.horas_extra += 8.0
+    g.campana.ensilado_kg += guardado
     coste = kg * coste_kg
     g.dinero -= coste
     msg = f"Ensilados {guardado / 1000:.1f} t de {que} de {p.nombre} ({coste:.0f} €)."
@@ -168,5 +171,6 @@ def sembrar_maiz(g: Granja, parcela_id: str) -> str:
     if g.dinero < coste:
         return f"No hay dinero para sembrar ({coste:.0f} €)."
     g.dinero -= coste
+    g.horas_extra += 6.0
     p.uso, p.maiz_progreso, p.maiz_calidad, p.biomasa = "maiz", 0.0, 1.0, 0.0
     return f"Sembrado maíz en {p.nombre} ({coste:.0f} €). Estará listo en unas {SEMANAS_MAIZ} semanas."

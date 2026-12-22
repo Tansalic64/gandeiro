@@ -67,8 +67,9 @@ def factor_higiene(g: Granja) -> float:
 def evolucionar_ubres(g: Granja) -> list[str]:
     """Una semana de salud de la ubre en cada vaca en ordeño. Devuelve avisos."""
     avisos = []
+    from gandeiro.motor.economia import factor_cansancio_ubres
     riesgo = (g.params.get("riesgo_subclinica_semana", 0.008) * factor_higiene(g)
-              * clima.factor_mastitis(g.tiempo))
+              * clima.factor_mastitis(g.tiempo) * factor_cansancio_ubres(g))
     for v in g.rebano:
         base = rcs_base(v)
         if v.salud is Salud.MASTITIS:
@@ -313,7 +314,10 @@ def patrimonio(g: Granja) -> dict[str, float]:
     almacen += g.inventario.cantidad("silo") * 0.08
     instalaciones = sum(VALOR_INSTALACION.get(i.tipo, 0) for i in g.instalaciones) * 0.7
     instalaciones += sum(BIOSEGURIDAD[b][1] for b in g.bioseguridad) * 0.7
+    from gandeiro.motor.economia import INVERSIONES, deuda
+    instalaciones += sum(INVERSIONES[i]["coste"] for i in getattr(g, "inversiones", [])) * 0.7
     d = {"caixa": g.dinero, "rebano": sum(valor_vaca(v) for v in g.rebano), "terras": tierras,
          "almacen": almacen, "instalacions": instalaciones}
+    d["debeda"] = -deuda(g) if hasattr(g, "prestamos") else 0.0
     d["total"] = sum(d.values())
     return d

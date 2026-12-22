@@ -8,6 +8,8 @@ from datetime import timedelta
 import pygame
 
 from gandeiro.interfaz import tema as T
+from gandeiro.interfaz.campana_ui import parrafo
+from gandeiro.interfaz.escena import dibujar_vaca
 from gandeiro.interfaz.paneles import ROSA_FUERTE, PanelModal, pastilla
 from gandeiro.motor import sanidad as S
 from gandeiro.motor.granja import Granja
@@ -213,21 +215,224 @@ class SanidadePanel(PanelModal):
 # ===================================================================== CONTAS
 class ContasPanel(PanelModal):
     titulo = "Contas"
+    PESTANAS = (("resumo", "Resumen"), ("banco", "Banco y ayudas"), ("investimentos", "Inversiones"),
+                ("persoal", "Trabajo y personal"))
+
+    def __init__(self, servicio=None, anotar: Callable | None = None) -> None:
+        super().__init__()
+        self.servicio = servicio
+        self.anotar = anotar or (lambda m: None)
+        self.pestana = "resumo"
 
     def subtitulo_de(self, g):
-        return "Lo que vale la explotación y cómo evoluciona"
+        return ""
+
+    def _accion(self, metodo, ref=None, confirmar=None):
+        def f():
+            if confirmar and not self.confirmar(confirmar):
+                return None
+            msg = getattr(self.servicio, metodo)(ref)
+            self.anotar(msg)
+            return msg
+        return f
+
+    def _poner(self, clave):
+        def f():
+            self.pestana = clave
+        return f
 
     def contenido(self, s, g: Granja, raton):
+        x = 300
+        for clave, nombre in self.PESTANAS:
+            w = T.fuente(14, True).size(nombre)[0] + 30
+            r = pygame.Rect(x, 102, w, 34)
+            activa = clave == self.pestana
+            pygame.draw.rect(s, T.TINTA if activa else (238, 242, 236), r, border_radius=17)
+            if not activa and r.collidepoint(raton):
+                pygame.draw.rect(s, T.TINTA, r, 2, border_radius=17)
+            T.texto(s, nombre, r.center, 14, T.BLANCO if activa else T.TINTA, True, ancla="center")
+            self.zona(r, self._poner(clave))
+            x += w + 8
+        getattr(self, "_" + self.pestana)(s, g, raton)
+
+    def _banco(self, s, g, raton):
+        from gandeiro.motor import economia as E
+        r = pygame.Rect(86, 166, 540, 540)
+        tarjeta(s, r, "Préstamos")
+        T.texto(s, f"Interés {E.INTERES_PRESTAMO * 100:.1f} % anual · el banco presta hasta la mitad de tu patrimonio"
+                .replace(".", ",", 1), (r.x + 20, r.y + 48), 12, T.TINTA_SUAVE)
+        T.texto(s, f"Puedes pedir hasta {T.euros(E.capacidad_endeudamiento(g))}", (r.x + 20, r.y + 68), 14,
+                T.TINTA, True)
+        for i, (capital, anos) in enumerate(E.OFERTAS_PRESTAMO):
+            y = r.y + 100 + i * 64
+            fila = pygame.Rect(r.x + 14, y, r.w - 28, 54)
+            pygame.draw.rect(s, (244, 248, 242), fila, border_radius=10)
+            T.texto(s, f"{T.euros(capital)} a {anos} años", (fila.x + 14, fila.y + 8), 16, T.TINTA, True)
+            T.texto(s, f"cuota {T.euros(E.cuota_semanal(capital, anos))} por semana", (fila.x + 14, fila.y + 30), 12,
+                    T.TINTA_SUAVE)
+            clave = f"p{i}"
+            armado = self.armado(clave)
+            self.boton(s, pygame.Rect(fila.right - 150, fila.y + 11, 136, 32), "¿Confirmar?" if armado else "Pedir",
+                       T.ROJO if armado else T.AZUL, self._accion("pedir_prestamo", str(i), clave), raton,
+                       activo=capital <= E.capacidad_endeudamiento(g))
+        y = r.y + 300
+        T.texto(s, "En curso", (r.x + 20, y), 16, T.TINTA, True)
+        if not g.prestamos:
+            T.texto(s, "Ningún préstamo.", (r.x + 20, y + 30), 13, T.TINTA_SUAVE)
+        for i, p in enumerate(g.prestamos[:3]):
+            fila = pygame.Rect(r.x + 14, y + 28 + i * 60, r.w - 28, 52)
+            pygame.draw.rect(s, (255, 248, 230), fila, border_radius=10)
+            hechas = g.semana - p.semana_inicio
+            T.texto(s, f"{T.euros(p.capital)} · quedan {T.euros(p.pendiente)}", (fila.x + 14, fila.y + 8), 14,
+                    T.TINTA, True)
+            T.texto(s, f"cuota {T.euros(p.cuota)}/semana · {hechas} de {p.semanas} semanas", (fila.x + 14, fila.y + 30),
+                    12, T.TINTA_SUAVE)
+            clave = f"a{i}"
+            armado = self.armado(clave)
+            self.boton(s, pygame.Rect(fila.right - 150, fila.y + 10, 136, 32), "¿Seguro?" if armado else "Cancelar ya",
+                       T.ROJO if armado else T.TOXO, self._accion("amortizar_prestamo", str(i), clave), raton,
+                       activo=g.dinero >= p.pendiente)
+        r2 = pygame.Rect(646, 166, 548, 540)
+        tarjeta(s, r2, "Ayudas y riesgos")
+        ha = sum(p.superficie_ha for p in g.parcelas if p.comprada)
+        pac = ha * (E.PAC_BASICO_HA + (E.PAC_ECORREGIMEN_HA if g.pastoreo else 0))
+        lineas = (
+            ("PAC (primera semana de diciembre)", f"{ha:.1f} ha × {E.PAC_BASICO_HA:.0f} € de pago básico".replace(".", ",", 1)
+             + (" + ecorrégimen de pastoreo" if g.pastoreo else ""), f"≈ {T.euros(pac)} al año"),
+            ("Ayuda a jóvenes ganaderos", "en la campaña: 20.000 € si cumples el plan del primer invierno",
+             "concedida" if g.campana.estrellas and g.campana.resultados and sum(g.campana.resultados[0]) >= 3
+             else ("pendiente" if g.modo == "campana" else "solo en campaña")),
+            ("Descubierto", f"si la caja baja de 0 € pagas un {E.INTERES_DESCUBIERTO * 100:.0f} % anual",
+             T.euros(g.dinero) if g.dinero < 0 else "sin usar"),
+            ("Bancarrota", f"si la caja baja de -{T.euros(E.LIMITE_DESCUBIERTO)}, el banco embarga la granja",
+             "lejos" if g.dinero > 0 else "¡cuidado!"),
+        )
+        for i, (titulo, nota, valor) in enumerate(lineas):
+            y = r2.y + 60 + i * 86
+            T.texto(s, titulo, (r2.x + 20, y), 15, T.TINTA, True)
+            parrafo(s, nota, (r2.x + 20, y + 22), 12, r2.w - 200, T.TINTA_SUAVE)
+            T.texto(s, valor, (r2.right - 20, y), 15, T.ROJO if valor in ("¡cuidado!",) or valor.startswith("−")
+                    else T.VERDE_OK, True, ancla="topright")
+
+    def _investimentos(self, s, g, raton):
+        from gandeiro.motor import economia as E
+        for i, (clave, d) in enumerate(E.INVERSIONES.items()):
+            r = pygame.Rect(86 + i * 374, 166, 360, 540)
+            tarjeta(s, r, d["nombre"])
+            T.texto(s, T.euros(d["coste"]), (r.x + 20, r.y + 54), 30, T.TINTA, True)
+            y = parrafo(s, d["nota"], (r.x + 20, r.y + 104), 15, r.w - 40, T.TINTA)
+            if d["mantenimiento"]:
+                T.texto(s, f"Mantenimiento: {T.euros(d['mantenimiento'])} por semana", (r.x + 20, y + 10), 13,
+                        T.TINTA_SUAVE, True)
+            ilustr = pygame.Rect(r.x + 20, r.y + 250, r.w - 40, 170)
+            pygame.draw.rect(s, (238, 244, 236), ilustr, border_radius=14)
+            self._dibujo(s, clave, ilustr)
+            hecho = clave in g.inversiones
+            clave_c = "i" + clave
+            armado = self.armado(clave_c)
+            self.boton(s, pygame.Rect(r.x + 20, r.bottom - 70, r.w - 40, 46),
+                       "Instalado" if hecho else ("¿Confirmar compra?" if armado else "Comprar"),
+                       (207, 218, 207) if hecho else (T.ROJO if armado else T.TOXO),
+                       self._accion("comprar_inversion", clave, clave_c), raton,
+                       activo=not hecho and g.dinero >= d["coste"], tam=16)
+            if not hecho and g.dinero < d["coste"]:
+                T.texto(s, f"faltan {T.euros(d['coste'] - g.dinero)}: mira «Banco y ayudas»", (r.centerx, r.bottom - 92),
+                        12, T.TINTA_SUAVE, True, ancla="center")
+
+    @staticmethod
+    def _dibujo(s, clave, r):
+        cx, cy = r.center
+        if clave == "robot":
+            pygame.draw.rect(s, (200, 210, 222), (cx - 60, cy - 40, 120, 80), border_radius=12)
+            pygame.draw.rect(s, T.TINTA, (cx - 60, cy - 40, 120, 80), 2, border_radius=12)
+            pygame.draw.line(s, T.AZUL, (cx + 40, cy - 10), (cx + 80, cy + 30), 6)
+            pygame.draw.circle(s, T.AZUL, (cx + 80, cy + 30), 9)
+            pygame.draw.rect(s, (120, 220, 140), (cx - 40, cy - 26, 50, 18), border_radius=4)
+            dibujar_vaca(s, cx - 10, cy + 70, "Frisona", True, 0, False, 0.8)
+        elif clave == "unifeed":
+            pygame.draw.rect(s, (226, 182, 40), (cx - 70, cy - 30, 140, 60), border_radius=10)
+            pygame.draw.rect(s, T.TINTA, (cx - 70, cy - 30, 140, 60), 2, border_radius=10)
+            for dx in (-45, 45):
+                pygame.draw.circle(s, T.TINTA, (cx + dx, cy + 36), 16)
+                pygame.draw.circle(s, (130, 130, 130), (cx + dx, cy + 36), 6)
+            pygame.draw.polygon(s, (110, 170, 70), [(cx - 50, cy - 30), (cx + 50, cy - 30), (cx + 30, cy - 50), (cx - 30, cy - 50)])
+        else:
+            for k in range(3):
+                x0 = cx - 90 + k * 62
+                pygame.draw.polygon(s, (40, 70, 130), [(x0, cy + 30), (x0 + 56, cy + 30), (x0 + 70, cy - 30), (x0 + 14, cy - 30)])
+                pygame.draw.polygon(s, T.TINTA, [(x0, cy + 30), (x0 + 56, cy + 30), (x0 + 70, cy - 30), (x0 + 14, cy - 30)], 2)
+                pygame.draw.line(s, (120, 160, 220), (x0 + 7, cy), (x0 + 63, cy), 1)
+            pygame.draw.circle(s, (255, 196, 40), (r.right - 40, r.y + 34), 18)
+
+    def _persoal(self, s, g, raton):
+        from gandeiro.motor import economia as E
+        h = E.horas_necesarias(g)
+        disp = E.horas_disponibles(g)
+        r = pygame.Rect(86, 166, 540, 540)
+        tarjeta(s, r, "Horas de trabajo por semana")
+        exceso = h["total"] > disp
+        T.texto(s, f"{h['total']:.0f} h", (r.x + 20, r.y + 54), 40, T.ROJO if exceso else T.VERDE_OK, True)
+        T.texto(s, f"de {disp:.0f} h disponibles", (r.x + 150, r.y + 74), 16, T.TINTA_SUAVE, True)
+        barra = pygame.Rect(r.x + 20, r.y + 116, r.w - 40, 26)
+        pygame.draw.rect(s, (232, 236, 230), barra, border_radius=13)
+        escala = max(h["total"], disp) * 1.1
+        x = barra.x
+        for clave, nombre, color in (("ordeno", "Ordeño", T.AZUL), ("animales", "Animales", ROSA_FUERTE),
+                                     ("gestion", "Gestión", T.TOXO_OSCURO), ("campo", "Campo", (92, 170, 70))):
+            w = int(barra.w * h[clave] / escala)
+            if w:
+                pygame.draw.rect(s, color, (x, barra.y, w, barra.h))
+            x += w
+        lim = barra.x + int(barra.w * disp / escala)
+        pygame.draw.line(s, T.TINTA, (lim, barra.y - 8), (lim, barra.bottom + 8), 3)
+        y = r.y + 160
+        for clave, nombre, color in (("ordeno", "Ordeño", T.AZUL), ("animales", "Cuidado de animales", ROSA_FUERTE),
+                                     ("gestion", "Gestión y papeles", T.TOXO_OSCURO), ("campo", "Campo", (92, 170, 70))):
+            pygame.draw.circle(s, color, (r.x + 28, y + 9), 7)
+            T.texto(s, nombre, (r.x + 44, y), 14, T.TINTA, True)
+            T.texto(s, f"{h[clave]:.0f} h", (r.right - 20, y), 14, T.TINTA, True, ancla="topright")
+            y += 30
+        msg = (f"Sobran {disp - h['total']:.0f} h: hay margen para crecer." if not exceso else
+               f"Faltan {h['total'] - disp:.0f} h: se ven menos celos y hay más mastitis.")
+        parrafo(s, msg, (r.x + 20, y + 14), 15, r.w - 40, T.ROJO if exceso else T.VERDE_OK, True)
+        parrafo(s, "Tú y tu familia aportáis 72 h. El robot de ordeño reduce mucho las horas de ordeño y el carro "
+                   "mezclador las de alimentación.", (r.x + 20, y + 70), 13, r.w - 40, T.TINTA_SUAVE)
+        r2 = pygame.Rect(646, 166, 548, 540)
+        tarjeta(s, r2, "Personal contratado")
+        for i, (clave, d) in enumerate(E.PERSONAL.items()):
+            y = r2.y + 60 + i * 96
+            fila = pygame.Rect(r2.x + 14, y, r2.w - 28, 84)
+            pygame.draw.rect(s, (244, 248, 242), fila, border_radius=12)
+            n = g.persoal.count(clave)
+            T.texto(s, d["nombre"], (fila.x + 14, fila.y + 10), 16, T.TINTA, True)
+            T.texto(s, f"{d['horas']:.0f} h/semana · {T.euros(d['coste'])}/semana", (fila.x + 14, fila.y + 34), 13,
+                    T.TINTA_SUAVE)
+            T.texto(s, f"Contratados: {n}", (fila.x + 14, fila.y + 56), 13, T.TINTA, True)
+            self.boton(s, pygame.Rect(fila.right - 130, fila.y + 10, 116, 30), "Contratar", T.VERDE_OK,
+                       self._accion("contratar", clave), raton, activo=len(g.persoal) < 3)
+            clave_d = "d" + clave
+            armado = self.armado(clave_d)
+            self.boton(s, pygame.Rect(fila.right - 130, fila.y + 46, 116, 30), "¿Seguro?" if armado else "Despedir",
+                       T.ROJO if armado else (238, 242, 236), self._accion("despedir", clave, clave_d), raton,
+                       activo=n > 0)
+        T.texto(s, f"Coste de personal: {T.euros(E.coste_personal(g))} por semana", (r2.x + 20, r2.y + 270), 15,
+                T.TINTA, True)
+        mant = sum(E.INVERSIONES[i]["mantenimiento"] for i in g.inversiones)
+        T.texto(s, f"Mantenimiento de máquinas: {T.euros(mant)} por semana", (r2.x + 20, r2.y + 298), 13, T.TINTA_SUAVE)
+
+    def _resumo(self, s, g: Granja, raton):
         pat = S.patrimonio(g)
         r = pygame.Rect(86, 166, 380, 540)
         tarjeta(s, r, "Patrimonio")
         T.texto(s, T.euros(pat["total"]), (r.x + 20, r.y + 52), 36, T.TINTA, True)
-        T.texto(s, "caja + animales + tierra + almacén + instalaciones", (r.x + 20, r.y + 96), 12, T.TINTA_SUAVE)
+        T.texto(s, "caja + animales + tierra + almacén + instalaciones − deuda", (r.x + 20, r.y + 96), 12,
+                T.TINTA_SUAVE)
         partes = (("caixa", "Caja", T.AZUL), ("rebano", "Rebaño", ROSA_FUERTE), ("terras", "Tierras", (92, 170, 70)),
-                  ("almacen", "Almacén", T.TOXO_OSCURO), ("instalacions", "Instalaciones", T.MADERA_CLARA))
+                  ("almacen", "Almacén", T.TOXO_OSCURO), ("instalacions", "Instalaciones", T.MADERA_CLARA),
+                  ("debeda", "Deuda con el banco", T.ROJO))
         maximo = max(abs(pat[k]) for k, _, _ in partes) or 1
         for i, (k, nombre, color) in enumerate(partes):
-            y = r.y + 130 + i * 62
+            y = r.y + 124 + i * 56
             T.texto(s, nombre, (r.x + 20, y), 14, T.TINTA, True)
             T.texto(s, T.euros(pat[k]), (r.right - 20, y), 14, T.ROJO if pat[k] < 0 else T.TINTA, True,
                     ancla="topright")

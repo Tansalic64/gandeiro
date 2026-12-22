@@ -34,7 +34,8 @@ ejecutable que funciona en cualquier Windows 10/11 sin instalar Python.
 | `T` / «Tarefas» | Tareas de la semana por prioridad y calendario de 8 semanas |
 | `G` / «Granxa» | Almacén, pastoreo, compras, parcelas (ensilar, maíz) e instalaciones |
 | «Sanidade» | Calidad de la leche, control lechero, saneamiento y prevención |
-| «Contas» | Patrimonio, evolución y cuentas semanales |
+| «Contas» | Patrimonio, banco y ayudas, inversiones, trabajo y personal |
+| `O` / etiqueta del capítulo | Campaña: capítulos, objetivos y estrellas |
 | `F9` / «Partida» | Guardar, cargar o empezar una partida nueva |
 | `F5` | Guardado rápido en «Partida 1» |
 | `Esc` | Cierra el panel abierto (o sale del juego, con autoguardado) |
@@ -93,6 +94,27 @@ ejecutable que funciona en cualquier Windows 10/11 sin instalar Python.
 - **Vender vacas**: desde la tabla del rebaño, con doble clic de confirmación.
 - **Contas**: patrimonio (caja, rebaño, tierras, almacén e instalaciones), su evolución y las
   últimas semanas.
+
+## Campaña «O Relevo» y economía
+
+- **Modo campaña** (por defecto en una partida nueva): cuatro capítulos en tres años, cada uno
+  con cuatro objetivos (caja, gestantes, forraje propio, células, saneamiento, patrimonio,
+  inversiones, trabajo sostenible…). Cada capítulo da de 0 a 3 estrellas; al final, un
+  veredicto sobre 12. Si cumples el plan del primer invierno, la Xunta concede 20.000 € de ayuda
+  a la incorporación de jóvenes ganaderos. La etiqueta de arriba a la derecha (o la tecla `O`)
+  abre el panel de la campaña.
+- **Preguntas del temario SAGA03**: 52 preguntas reales de los exámenes de la guía de estudio
+  (MP1274, MP1275, MP1278, MP1279, MP1281, MP1284, MP1285). Aparecen con sucesos relacionados:
+  un parto, un celo, una mastitis, el saneamiento… Cada una trae una explicación.
+- **Banco**: préstamos de 20.000, 50.000 o 100.000 € (4,5 %) con cuota semanal; el banco presta
+  hasta la mitad del patrimonio. Con la caja en negativo se pagan intereses y, por debajo de
+  -30.000 €, llega la bancarrota (fin de la partida).
+- **Inversiones**: robot de ordeño, carro mezclador y placas solares.
+- **Trabajo**: tú y tu familia aportáis 72 h por semana. Más vacas son más horas; con exceso de
+  trabajo se ven menos celos y hay más mastitis. Se puede contratar a media jornada o a jornada
+  completa.
+- **PAC**: pago básico por hectárea cada diciembre, con ecorrégimen si hay pastoreo.
+- `uv run gandeiro --libre` empieza en modo libre, sin campaña ni preguntas.
 
 ## Partidas guardadas
 

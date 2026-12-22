@@ -9,7 +9,7 @@ from datetime import date, timedelta
 from importlib import resources
 
 from gandeiro.motor import biologia as bio
-from gandeiro.motor import campo, clima, sanidad
+from gandeiro.motor import campana, campo, clima, economia, sanidad
 from gandeiro.motor.animal import EstadoReproductivo, Salud, Vaca
 from gandeiro.motor.eventos import EventoSimulacion
 from gandeiro.motor.infraestructura import (
@@ -74,12 +74,20 @@ class Granja:
     bioseguridad: list[str] = field(default_factory=list)
     sanidad: sanidad.EstadoSanitario = field(default_factory=sanidad.EstadoSanitario)
     calidad: list[sanidad.Calidad] = field(default_factory=list)
+    # fase 5: economía, trabajo y campaña
+    modo: str = "libre"                     # libre | campana
+    inversiones: list[str] = field(default_factory=list)
+    prestamos: list[economia.Prestamo] = field(default_factory=list)
+    persoal: list[str] = field(default_factory=list)
+    horas_extra: float = 0.0                # trabajo de campo de la semana en curso
+    campana: campana.EstadoCampana = field(default_factory=campana.EstadoCampana)
+    game_over: str = ""
     _pendientes_gasto: float = 0.0
     _pendientes_eventos: list[EventoSimulacion] = field(default_factory=list)
 
     # ---- construcción ----------------------------------------------------
     @classmethod
-    def nueva_partida(cls, semilla: int = 2026, n_vacas: int = 20) -> "Granja":
+    def nueva_partida(cls, semilla: int = 2026, n_vacas: int = 20, modo: str = "libre") -> "Granja":
         rng = random.Random(semilla)
         params = cargar_parametros()
         rebano: list[Vaca] = []
@@ -111,6 +119,7 @@ class Granja:
         for v in rng.sample([v for v in rebano if v.en_lactacion], 2):   # dos mastitis ocultas heredadas
             v.subclinica, v.rcs = True, rng.uniform(700, 1300)
         granja.sanidad.proxima_campana = sanidad.primera_campana(granja)
+        granja.modo = modo
         return granja
 
     # ---- consultas -------------------------------------------------------
@@ -292,6 +301,26 @@ class Granja:
         destino = "a matadero" if sanidad.inmovilizada(self) or v.partos >= 4 or v.subclinica else "para vida"
         return f"Vendida {v.nombre} {destino} por {precio:.0f} €."
 
+    # ---- economía ----------------------------------------------------------
+    def comprar_inversion(self, clave: str) -> str:
+        return economia.comprar_inversion(self, clave)
+
+    def pedir_prestamo(self, oferta: str) -> str:
+        capital, anos = economia.OFERTAS_PRESTAMO[int(oferta)]
+        return economia.pedir_prestamo(self, capital, anos)
+
+    def amortizar_prestamo(self, indice: str) -> str:
+        return economia.amortizar(self, int(indice))
+
+    def contratar(self, tipo: str) -> str:
+        return economia.contratar(self, tipo)
+
+    def despedir(self, tipo: str) -> str:
+        return economia.despedir(self, tipo)
+
+    def responder_pregunta(self, opcion: int) -> tuple[bool, str]:
+        return campana.responder(self, opcion)
+
     # ---- crías -----------------------------------------------------------
     def _cria(self, cria_id: str) -> bio.Cria | None:
         return next((c for c in self.crias_pendientes if c.id == cria_id), None)
@@ -370,7 +399,7 @@ class Granja:
                                "pienso": nec.pienso - falta_pienso,
                                "compra": sum(kg for _, kg, _ in compras)}
 
-        penalizacion = clima.factor_leche(self.tiempo)
+        penalizacion = clima.factor_leche(self.tiempo) * economia.factor_leche(self)
         falta_comida = False
         nombres = {"pienso": "pienso", "heno": "forraje", "agua": "agua"}
         for recurso, falta in faltas.items():
@@ -475,7 +504,8 @@ class Granja:
 
     def _fase_salud(self, p: dict, eventos: list[EventoSimulacion]) -> None:
         for v in self.rebano:
-            riesgo = p["riesgo_mastitis_semana"] * clima.factor_mastitis(self.tiempo) * sanidad.factor_higiene(self)
+            riesgo = (p["riesgo_mastitis_semana"] * clima.factor_mastitis(self.tiempo)
+                      * sanidad.factor_higiene(self) * economia.factor_cansancio_ubres(self))
             if v.en_lactacion and v.salud is Salud.SANA and self.rng.random() < riesgo:
                 v.salud = Salud.MASTITIS
                 eventos.append(
@@ -510,8 +540,9 @@ class Granja:
 
     def _fase_celos(self, p: dict, eventos: list[EventoSimulacion]) -> None:
         """Celos de la semana que empieza: el jugador los verá en el próximo turno."""
+        vigilancia = economia.factor_cansancio_celo(self)
         for v in self.rebano:
-            resultado = bio.avanzar_ciclo(v, p, self.rng)
+            resultado = bio.avanzar_ciclo(v, p, self.rng, vigilancia=vigilancia)
             if resultado == "visible":
                 eventos.append(EventoSimulacion(
                     tipo="celo", categoria="reproduccion", vaca=v.nombre,
@@ -522,7 +553,7 @@ class Granja:
                     mensaje=f"{v.nombre} no sale en celo: está demasiado delgada (CC {v.cc_texto}).",
                     metadata={"cc": v.cc}))
 
-    def _avisado_hace_poco(self, vaca: str, tipo: str, semanas: int) -> bool:
+    def _avisado_hace_poco(self, vaca: str | None, tipo: str, semanas: int) -> bool:
         return any(e.vaca == vaca and e.tipo == tipo
                    for r in self.historial[-semanas:] for e in r.eventos)
 
@@ -592,6 +623,57 @@ class Granja:
                                             impacto_economico=-multa))
         return litros, ing, gas
 
+    def _fase_economia(self, eventos: list[EventoSimulacion]) -> tuple[float, float]:
+        """Personal, mantenimiento, banco, PAC y horas de trabajo."""
+        ing = 0.0
+        gas = economia.costes_fijos_semana(self)
+        cuotas, avisos = economia.pagar_banco(self)
+        gas += cuotas
+        for aviso in avisos:
+            eventos.append(EventoSimulacion(tipo="general", categoria="financiero", mensaje=aviso))
+        if economia.toca_pac(self):
+            importe, texto = economia.cobrar_pac(self)
+            ing += importe
+            eventos.append(EventoSimulacion(tipo="general", categoria="financiero", mensaje=texto,
+                                            impacto_economico=importe))
+        exceso = economia.sobrecarga(self)
+        if exceso > 0:
+            self.campana.semanas_sobrecarga += 1
+            if not self._avisado_hace_poco(None, "trabajo", 4):
+                h = economia.horas_necesarias(self)["total"]
+                eventos.append(EventoSimulacion(
+                    tipo="trabajo", categoria="sistema",
+                    mensaje=f"Demasiado trabajo: {h:.0f} h de {economia.horas_disponibles(self):.0f} posibles. "
+                            "Se escapan celos y aumentan las mastitis."))
+        self.horas_extra = 0.0
+        return ing, gas
+
+    def _fase_campana(self, resumen: ResumenSemana) -> None:
+        """Seguimiento de objetivos, cierre de capítulos, preguntas y bancarrota."""
+        c = self.campana
+        for e in resumen.eventos:
+            if "no ha recogido" in e.mensaje:
+                c.semanas_sin_recogida += 1
+            if e.mensaje.startswith("Inspección") and "grave" in e.mensaje:
+                c.multas_graves += 1
+            if "positivo a tuberculosis" in e.mensaje:
+                c.positivos += 1
+        if self.modo == "campana":
+            avisos, ingreso = campana.cerrar_capitulo(self)
+            if ingreso:
+                self.dinero += ingreso
+                resumen.ingresos += ingreso
+            for aviso in avisos:
+                resumen.eventos.append(EventoSimulacion(tipo="campana", categoria="sistema", mensaje=aviso,
+                                                        impacto_economico=ingreso if "Xunta" in aviso else 0.0))
+            pid = campana.elegir_pregunta(self, resumen.eventos)
+            if pid:
+                c.pregunta_pendiente = pid
+        if economia.en_bancarrota(self) and not self.game_over:
+            self.game_over = (f"Bancarrota: la caja llegó a {self.dinero:,.0f} € y el banco ha embargado "
+                              "la explotación.").replace(",", ".")
+            resumen.eventos.append(EventoSimulacion(tipo="general", categoria="financiero", mensaje=self.game_over))
+
     def avanzar_semana(self) -> ResumenSemana:
         p = self.params
         eventos = list(self._pendientes_eventos)
@@ -606,6 +688,9 @@ class Granja:
             eventos.append(EventoSimulacion(tipo="campo", categoria="produccion", mensaje=aviso))
 
         litros_vendidos, extra_ing, extra_gas = self._fase_sanidad(p, eventos, litros_vendidos)
+        ingresos += extra_ing
+        gastos += extra_gas
+        extra_ing, extra_gas = self._fase_economia(eventos)
         ingresos += extra_ing
         gastos += extra_gas
         self.precio_leche = min(0.62, max(0.44, self.precio_leche + self.rng.uniform(-0.006, 0.006)))
@@ -626,4 +711,5 @@ class Granja:
         resumen = ResumenSemana(self.semana, litros_vendidos, ingresos, gastos, eventos,
                                 sanidad.patrimonio(self)["total"])
         self.historial.append(resumen)
+        self._fase_campana(resumen)
         return resumen

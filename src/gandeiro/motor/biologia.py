@@ -72,7 +72,7 @@ def cicla(v: Vaca, p: dict) -> bool:
     )
 
 
-def avanzar_ciclo(v: Vaca, p: dict, rng: random.Random, dias: int = 7) -> str | None:
+def avanzar_ciclo(v: Vaca, p: dict, rng: random.Random, dias: int = 7, vigilancia: float = 1.0) -> str | None:
     """Avanza el ciclo una semana. Devuelve 'visible', 'silente', 'anestro' o None."""
     v.en_celo = v.celo_visible = False
     if not cicla(v, p):
@@ -84,7 +84,7 @@ def avanzar_ciclo(v: Vaca, p: dict, rng: random.Random, dias: int = 7) -> str | 
     if v.cc < CC_ANESTRO:
         return "anestro"
     v.en_celo = True
-    prob = p.get("probabilidad_celo_visible", 0.7) * (0.6 if v.cc < CC_BAJA else 1.0)
+    prob = p.get("probabilidad_celo_visible", 0.7) * (0.6 if v.cc < CC_BAJA else 1.0) * vigilancia
     v.celo_visible = rng.random() < prob
     return "visible" if v.celo_visible else "silente"
 
