@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from pathlib import Path
 from typing import Callable
 
 import pygame
@@ -189,6 +190,11 @@ class App:
 
     @staticmethod
     def _icono():
+        """El mismo dibujo que lleva el .exe; si falta el fichero, se dibuja una vaca."""
+        try:
+            return pygame.image.load(Path(__file__).parents[1] / "datos" / "icono.png")
+        except (OSError, pygame.error):
+            pass
         ico = pygame.Surface((64, 64), pygame.SRCALPHA)
         pygame.draw.circle(ico, T.TOXO, (32, 32), 31)
         dibujar_vaca(ico, 31, 52, "Frisona", True, 0, False, 0.85)

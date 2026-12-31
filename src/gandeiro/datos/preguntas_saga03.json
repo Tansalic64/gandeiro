@@ -1,80 +1,80 @@
 {
- "_fuente": "SAGA03 · Guía de estudio (exámenes de autoevaluación por módulo)",
+ "_fuente": "Preguntas escritas para Gandeiro sobre contenidos del ciclo SAGA03",
  "preguntas": [
   {
    "id": "MP1274-5",
    "tema": "reproduccion",
-   "pregunta": "¿Qué se entiende por «ciclo estral»?",
+   "pregunta": "Una vaca que no está preñada vuelve a salir en celo cada cierto tiempo. ¿Cuántos días suelen pasar de un celo al siguiente?",
    "opciones": [
-    "La secuencia de cambios hormonales y fisiológicos que culmina en la ovulación",
-    "El periodo de gestación completo",
-    "El tiempo entre dos partos",
-    "El periodo de lactación"
+    "Unos 21 días",
+    "Unos 7 días",
+    "Unos 45 días",
+    "Unos 90 días"
    ],
    "correcta": 0,
-   "explicacion": "En la vaca dura unos 21 días: por eso, si una IA no funciona, el siguiente celo llega tres semanas después."
+   "explicacion": "Es el ciclo estral. Por eso, si una inseminación no funciona, el siguiente celo llega unas tres semanas después."
   },
   {
    "id": "MP1274-6",
    "tema": "reproduccion",
-   "pregunta": "La detección sistemática del celo es fundamental porque:",
+   "pregunta": "A una vaca vacía se le pasa el celo sin que nadie lo vea. ¿Qué consecuencia tiene para la granja?",
    "opciones": [
-    "Determina el momento óptimo de cubrición o inseminación",
-    "Solo sirve para llevar estadísticas",
-    "No afecta a la fertilidad",
-    "Es un requisito estético"
+    "Se pierden unas tres semanas hasta poder inseminarla de nuevo",
+    "La vaca deja de dar leche hasta el celo siguiente",
+    "Hay que secarla y esperar al año siguiente",
+    "Ninguna: la vaca sigue siendo fértil todos los días"
    ],
    "correcta": 0,
-   "explicacion": "Un celo que pasa sin verse son 21 días perdidos y un intervalo entre partos más largo."
+   "explicacion": "Cada celo que se escapa son unos 21 días más de vaca vacía y un intervalo entre partos más largo."
   },
   {
    "id": "MP1274-7",
    "tema": "reproduccion",
-   "pregunta": "En la inseminación artificial, el semen se conserva habitualmente en:",
+   "pregunta": "Llega a la granja el termo con las pajuelas de semen. ¿Qué lleva dentro para que duren años?",
    "opciones": [
-    "Nitrógeno líquido a -196 ºC",
-    "Agua destilada a temperatura ambiente",
-    "Refrigerador doméstico a 4 ºC",
-    "Congelador a -18 ºC"
+    "Nitrógeno líquido, a casi 200 grados bajo cero",
+    "Hielo picado con sal, a unos 10 grados bajo cero",
+    "Un gel frío como el de las vacunas, a unos 4 grados",
+    "Alcohol, a la temperatura de la sala"
    ],
    "correcta": 0,
-   "explicacion": "Las dosis seminales se guardan en el tanque de nitrógeno líquido hasta el momento de inseminar."
+   "explicacion": "El nitrógeno líquido está a -196 ºC. Hay que vigilar el nivel del termo: si se vacía, las dosis se echan a perder."
   },
   {
    "id": "MP1274-8",
    "tema": "reproduccion",
-   "pregunta": "¿Cuál de estos NO es un método de diagnóstico de gestación habitual en vacuno?",
+   "pregunta": "Quieres saber si una vaca ha quedado preñada. ¿Qué técnica descartas porque no se usa para eso en vacas?",
    "opciones": [
-    "Radiografía simple",
-    "Palpación rectal",
-    "Ecografía",
-    "Determinaciones hormonales"
+    "Hacerle una radiografía del vientre",
+    "Hacerle una ecografía",
+    "Que la veterinaria la palpe por vía rectal",
+    "Analizar en la leche o la sangre sustancias propias de la gestación"
    ],
    "correcta": 0,
-   "explicacion": "En vacuno se usan la palpación rectal, la ecografía y las pruebas hormonales; la radiografía no."
+   "explicacion": "La palpación, la ecografía y los análisis son lo habitual. Las radiografías no se usan para esto en el ganado vacuno."
   },
   {
    "id": "MP1274-21",
    "tema": "reproduccion",
-   "pregunta": "El retorno a celo tras una cubrición puede indicar:",
+   "pregunta": "Inseminaste a una vaca hace tres semanas y hoy la ves otra vez en celo. ¿Qué es lo más probable?",
    "opciones": [
-    "Un fallo de fecundación o pérdida embrionaria temprana",
-    "Que la hembra ha quedado gestante con seguridad",
-    "Que el semental es estéril siempre",
-    "Nada relevante"
+    "No quedó preñada, o perdió el embrión muy pronto",
+    "Está preñada y el celo confirma que todo va bien",
+    "Está preñada de gemelos",
+    "Tiene una mastitis que le altera el comportamiento"
    ],
    "correcta": 0,
-   "explicacion": "Es lo que el juego llama «repite celo»: la IA no ha funcionado y hay que volver a inseminar."
+   "explicacion": "Es lo que el juego llama «repite celo»: la inseminación no ha funcionado y hay que volver a intentarlo."
   },
   {
    "id": "MP1274-24",
    "tema": "reproduccion",
-   "pregunta": "¿Cuál es un indicador de eficiencia reproductiva en una explotación?",
+   "pregunta": "Quieres comparar cómo se reproducen las vacas de dos granjas. ¿Qué dato te da más información?",
    "opciones": [
-    "El intervalo entre partos",
-    "El color del establo",
-    "El precio del pienso",
-    "La marca del tractor"
+    "Los meses que pasan, de media, entre un parto y el siguiente",
+    "Los litros que caben en el tanque de leche",
+    "La edad de la vaca más vieja del rebaño",
+    "Los kilos de pienso que se compran al mes"
    ],
    "correcta": 0,
    "explicacion": "Cuanto más corto (cerca de 13 meses), más lactaciones y terneros por vaca a lo largo de su vida."
@@ -82,38 +82,38 @@
   {
    "id": "MP1274-25",
    "tema": "reproduccion",
-   "pregunta": "La sincronización de celos permite:",
+   "pregunta": "Una ganadera quiere inseminar a diez novillas la misma mañana. ¿Cómo puede lograr que todas estén a punto a la vez?",
    "opciones": [
-    "Concentrar las cubriciones y los partos en periodos programados",
-    "Eliminar la necesidad de vacunar",
-    "Aumentar el peso al nacimiento automáticamente",
-    "Sustituir la alimentación"
+    "Con un tratamiento hormonal pautado por la veterinaria",
+    "Dándoles el doble de pienso la noche anterior",
+    "Juntándolas en el mismo patio durante un día",
+    "Dejando de ordeñar a sus madres"
    ],
    "correcta": 0,
-   "explicacion": "Se usa con tratamientos hormonales para inseminar a un lote a la vez."
+   "explicacion": "Se llama sincronización de celos: agrupa las inseminaciones y, nueve meses después, también los partos."
   },
   {
    "id": "MP1274-13",
    "tema": "reproduccion",
-   "pregunta": "La condición corporal de una hembra reproductora se valora para:",
+   "pregunta": "Al revisar el rebaño puntúas de 1 a 5 las reservas de grasa de cada vaca. ¿Para qué te sirve esa nota?",
    "opciones": [
-    "Adecuar la ración alimentaria a su estado fisiológico",
-    "Determinar el color de la capa",
-    "Fijar el precio de venta únicamente",
-    "Decidir la raza"
+    "Para ajustar lo que come según el momento en que está",
+    "Para saber cuántos partos ha tenido",
+    "Para calcular la grasa que tendrá su leche mañana",
+    "Para decidir en qué orden entra a ordeñarse"
    ],
    "correcta": 0,
-   "explicacion": "Una vaca demasiado delgada no sale en celo; una demasiado gorda tiene más partos difíciles."
+   "explicacion": "Es la condición corporal. A una vaca muy delgada le cuesta salir en celo; una muy gorda tiene más partos difíciles."
   },
   {
    "id": "MP1274-9",
    "tema": "parto",
-   "pregunta": "Un parto distócico es aquel que:",
+   "pregunta": "La veterinaria anota en la ficha de una vaca: «parto distócico». ¿Qué pasó?",
    "opciones": [
-    "Presenta complicaciones y requiere asistencia",
-    "Se desarrolla con normalidad sin ayuda",
-    "Ocurre siempre de noche",
-    "Solo se da en primerizas"
+    "El ternero no salía bien y hubo que ayudar",
+    "El ternero nació antes de tiempo, pero sin ayuda",
+    "Nacieron dos terneros sin ningún problema",
+    "La vaca parió sola en el prado durante la noche"
    ],
    "correcta": 0,
    "explicacion": "Es más frecuente en vacas que llegan gordas al parto: por eso conviene controlar la ración de las secas."
@@ -121,129 +121,129 @@
   {
    "id": "MP1274-10",
    "tema": "parto",
-   "pregunta": "El calostro es importante para la cría recién nacida principalmente porque:",
+   "pregunta": "Acaba de nacer una ternera. ¿Por qué hay que darle cuanto antes la primera leche de la madre?",
    "opciones": [
-    "Aporta anticuerpos e inmunidad pasiva",
-    "Tiene mejor sabor que la leche",
-    "Solo aporta grasa",
-    "No tiene ninguna función especial"
+    "Porque lleva las defensas que ella aún no tiene",
+    "Porque es la única leche que puede digerir en su vida",
+    "Porque así la madre deja de producir antes",
+    "Porque sustituye a la identificación con crotales"
    ],
    "correcta": 0,
-   "explicacion": "La ternera nace sin defensas: necesita calostro en sus primeras horas de vida."
+   "explicacion": "Esa primera leche es el calostro. La ternera nace casi sin defensas y solo las aprovecha bien en sus primeras horas."
   },
   {
    "id": "MP1274-15",
    "tema": "parto",
-   "pregunta": "La cetosis es una patología metabólica asociada a:",
+   "pregunta": "Una vaca muy lechera parió hace tres semanas, come poco y adelgaza deprisa. ¿Qué trastorno del metabolismo sospechas?",
    "opciones": [
-    "La fase inicial de la lactación en vacas de alta producción",
-    "Los primeros días de vida del ternero",
-    "El periodo de secado del ubre",
-    "La gestación temprana"
+    "Cetosis",
+    "Brucelosis",
+    "Tuberculosis",
+    "Tiña"
    ],
    "correcta": 0,
-   "explicacion": "Aparece cuando la vaca pierde condición corporal muy deprisa al principio de la lactación."
+   "explicacion": "Da mucha leche y no come lo suficiente: tira de su grasa para compensar, y eso produce cuerpos cetónicos."
   },
   {
    "id": "MP1274-18",
    "tema": "parto",
-   "pregunta": "La hipocalcemia posparto (fiebre de leche) afecta principalmente a:",
+   "pregunta": "A las pocas horas de parir, una vaca muy productora no consigue levantarse y tiene las orejas frías. ¿Qué le falta en la sangre?",
    "opciones": [
-    "Vacas lecheras de alta producción tras el parto",
-    "Terneros recién nacidos",
-    "Sementales adultos",
-    "Novillas de recría"
+    "Calcio",
+    "Hierro",
+    "Azufre",
+    "Yodo"
    ],
    "correcta": 0,
-   "explicacion": "Al empezar a producir leche, la vaca gasta mucho calcio de golpe."
+   "explicacion": "Es la hipocalcemia o «fiebre de la leche»: al empezar a producir, la vaca gasta mucho calcio de golpe. Es una urgencia."
   },
   {
    "id": "MP1274-12",
    "tema": "parto",
-   "pregunta": "¿Qué prácticas zootécnicas iniciales son habituales tras el parto en terneros?",
+   "pregunta": "Ha nacido un ternero sano y ya ha mamado. ¿Qué trabajo toca hacer con él en sus primeros días?",
    "opciones": [
-    "Pesaje y, si procede, descorne y marcaje",
-    "Extracción de dientes",
-    "Castración inmediata obligatoria",
-    "Ninguna práctica está permitida"
+    "Pesarlo y ponerle sus crotales",
+    "Empezar a darle ensilado de maíz",
+    "Hacerle la prueba de células de la leche",
+    "Llevarlo al prado con el lote de ordeño"
    ],
    "correcta": 0,
-   "explicacion": "Además, cada ternero debe identificarse con sus crotales y registrarse."
+   "explicacion": "Cada ternero debe quedar identificado y registrado. El peso al nacer sirve para seguir después su crecimiento."
   },
   {
    "id": "MP1274-11",
    "tema": "calidad",
-   "pregunta": "La mastitis es una patología que afecta principalmente a:",
+   "pregunta": "Al ordeñar notas un cuarterón caliente e hinchado, y la leche sale con grumos. ¿Qué enfermedad es?",
    "opciones": [
-    "El ubre",
-    "Las pezuñas",
-    "El aparato respiratorio",
-    "Los ojos"
+    "Mastitis",
+    "Cojera por panadizo",
+    "Neumonía",
+    "Acidosis del rumen"
    ],
    "correcta": 0,
-   "explicacion": "Es la inflamación de la glándula mamaria; la subclínica no da síntomas pero sube las células."
+   "explicacion": "Es la inflamación de la glándula mamaria. La forma subclínica no da síntomas, pero sube las células de la leche."
   },
   {
    "id": "MP1274-16",
    "tema": "calidad",
-   "pregunta": "El recuento de células somáticas en la leche es un indicador de:",
+   "pregunta": "El laboratorio avisa de que las células somáticas del tanque han subido mucho. ¿Dónde buscas el problema?",
    "opciones": [
-    "La calidad higiénico-sanitaria y la salud del ubre",
-    "El contenido en lactosa",
-    "La raza del animal",
-    "El sistema de ordeño usado"
+    "En las ubres: seguramente hay vacas con mastitis",
+    "En el pienso: seguramente lleva poca proteína",
+    "En el prado: seguramente la hierba está muy alta",
+    "En los terneros: seguramente maman demasiado"
    ],
    "correcta": 0,
-   "explicacion": "Por encima de 400.000 células/ml (media de 3 meses) la leche no cumple el límite legal."
+   "explicacion": "Muchas de esas células son defensas que acuden a la ubre. Por encima de 400.000 células/ml (media de 3 meses) la leche no cumple el límite legal."
   },
   {
    "id": "MP1274-14",
    "tema": "calidad",
-   "pregunta": "El punto crioscópico de la leche es un parámetro que sirve para detectar:",
+   "pregunta": "La industria mide a qué temperatura se congela tu leche. ¿Qué quiere comprobar?",
    "opciones": [
-    "Adulteración por adición de agua",
-    "El contenido en grasa",
-    "La edad del animal",
-    "El tipo de raza"
+    "Que no lleva agua añadida",
+    "Que las vacas son frisonas",
+    "Que se ordeñó esa misma mañana",
+    "Que las vacas comen maíz"
    ],
    "correcta": 0,
-   "explicacion": "El agua añadida cambia la temperatura de congelación de la leche."
+   "explicacion": "La leche pura se congela algo por debajo de 0 ºC. Si lleva agua, se congela más cerca de cero. Se llama punto crioscópico."
   },
   {
    "id": "MP1274-19",
    "tema": "calidad",
-   "pregunta": "¿Qué finalidad tiene el periodo de supresión de un medicamento veterinario?",
+   "pregunta": "Has tratado a una vaca con antibiótico. ¿Por qué no puedes mandar su leche al tanque hasta que pasen los días que marca la receta?",
    "opciones": [
-    "Garantizar que no queden residuos en la carne o la leche antes de su comercialización",
-    "Prolongar el efecto del fármaco",
-    "Reducir el coste del tratamiento",
-    "Acelerar la curación"
+    "Porque aún puede llevar restos del medicamento",
+    "Porque la vaca necesita esa leche para curarse",
+    "Porque durante esos días la leche no tiene grasa",
+    "Porque el medicamento deja de hacer efecto si se ordeña"
    ],
    "correcta": 0,
-   "explicacion": "Por eso, tras un antibiótico, la leche de esa vaca se tira durante unos días."
+   "explicacion": "Es el periodo de supresión. Mientras dura, la leche de esa vaca se tira y tampoco se puede enviar su carne a consumo."
   },
   {
    "id": "MP1274-22",
    "tema": "calidad",
-   "pregunta": "La rutina de ordeño debe seguir, entre otros pasos, la:",
+   "pregunta": "Vas a ordeñar. ¿Qué haces justo antes de poner las pezoneras?",
    "opciones": [
-    "Preparación e higiene del pezón antes de la colocación de las pezoneras",
-    "Eliminación total del pienso previo",
-    "Sujeción con bozal",
-    "Aplicación de anestesia local"
+    "Limpiar y secar bien cada pezón",
+    "Abrir el tanque para que se temple la leche",
+    "Dar a la vaca un cubo de agua con sal",
+    "Subir el vacío al máximo para ir más rápido"
    ],
    "correcta": 0,
-   "explicacion": "Predipping, secado con papel individual y postdipping reducen mastitis y bacterias."
+   "explicacion": "Desinfectar antes, secar con papel individual y volver a desinfectar al acabar reduce las mastitis y las bacterias."
   },
   {
    "id": "MP1274-28",
    "tema": "calidad",
-   "pregunta": "¿Qué finalidad tiene el libro de registro de tratamientos en una explotación?",
+   "pregunta": "Pones una inyección a una vaca enferma. ¿Por qué tienes que apuntarlo en el libro de tratamientos?",
    "opciones": [
-    "Garantizar la trazabilidad y el cumplimiento del periodo de supresión",
-    "Anotar el nombre de las mascotas del ganadero",
-    "Sustituir la contabilidad de la empresa",
-    "No tiene ninguna finalidad legal"
+    "Para poder demostrar qué se le dio y hasta cuándo no vale su leche",
+    "Para que el seguro pague el pienso de esa semana",
+    "Para que la vaca pueda cambiar de nombre en su ficha",
+    "Para calcular cuántas horas ha trabajado la familia"
    ],
    "correcta": 0,
    "explicacion": "Es una de las cosas que revisa la inspección."
@@ -251,363 +251,363 @@
   {
    "id": "MP1278-6",
    "tema": "calidad",
-   "pregunta": "El protocolo de limpieza CIP de una instalación de ordeño incluye habitualmente:",
+   "pregunta": "Termina el ordeño y la máquina se lava sola por dentro. ¿Cuál es un buen orden de lavado?",
    "opciones": [
-    "Aclarado, lavado alcalino, lavado ácido y aclarado final",
-    "Solo un aclarado con agua fría",
-    "Ninguna fase específica",
-    "Únicamente desinfección con lejía sin aclarado"
+    "Enjuagar, detergente alcalino, producto ácido y enjuagar",
+    "Producto ácido, leche del día siguiente y secar con aire",
+    "Detergente alcalino una vez al mes y nada más",
+    "Enjuagar con agua fría y dejarlo húmedo hasta mañana"
    ],
    "correcta": 0,
-   "explicacion": "Un fallo de limpieza dispara las bacterias del tanque."
+   "explicacion": "El alcalino quita la grasa y el ácido, la cal. Un fallo de limpieza dispara las bacterias del tanque."
   },
   {
    "id": "MP1278-13",
    "tema": "calidad",
-   "pregunta": "El tanque de frío en una explotación lechera tiene como función:",
+   "pregunta": "Se corta la luz y el tanque de leche deja de enfriar. ¿Qué es lo que más te preocupa?",
    "opciones": [
-    "Conservar la leche a baja temperatura hasta su recogida",
-    "Calentar la leche antes del ordeño",
-    "Filtrar el agua de bebida",
-    "Almacenar el pienso"
+    "Que las bacterias se multipliquen antes de que llegue la cisterna",
+    "Que la leche pierda el calcio y la proteína",
+    "Que las vacas dejen de producir al notar el cambio",
+    "Que la leche se vuelva calostro"
    ],
    "correcta": 0,
-   "explicacion": "El frío frena el crecimiento de bacterias hasta que llega la cisterna."
+   "explicacion": "El frío no mata a las bacterias, pero frena su crecimiento hasta la recogida."
   },
   {
    "id": "MP1278-5",
    "tema": "calidad",
-   "pregunta": "La bomba de vacío en una instalación de ordeño es esencial para:",
+   "pregunta": "En la sala de ordeño oyes la bomba de vacío. ¿Qué hace?",
    "opciones": [
-    "Generar la depresión necesaria para la extracción de la leche",
-    "Calentar el agua de limpieza",
-    "Pesar la leche extraída",
-    "Iluminar la sala"
+    "Crea la succión que saca la leche del pezón",
+    "Empuja el agua caliente por los comederos",
+    "Enfría la leche antes de llegar al tanque",
+    "Remueve la leche para que no se separe la nata"
    ],
    "correcta": 0,
-   "explicacion": "Un vacío mal regulado daña los pezones y favorece la mastitis."
+   "explicacion": "Hay que revisarla: un vacío mal regulado daña los pezones y favorece la mastitis."
   },
   {
    "id": "MP1279-1",
    "tema": "saneamiento",
-   "pregunta": "La tuberculosis bovina es una enfermedad sujeta a:",
+   "pregunta": "¿Qué se hace en España frente a la tuberculosis de las vacas?",
    "opciones": [
-    "Programas oficiales de erradicación mediante campañas de saneamiento",
-    "Ningún tipo de control oficial",
-    "Vacunación obligatoria anual únicamente",
-    "Tratamiento antibiótico sistemático"
+    "Se analizan los rebaños en campañas oficiales y se sacrifican los positivos",
+    "Se vacuna a todas las vacas cada primavera",
+    "Se da antibiótico a todo el rebaño una vez al año",
+    "Cada ganadero decide si quiere controlarla o no"
    ],
    "correcta": 0,
-   "explicacion": "Cada año la veterinaria oficial prueba a todo el rebaño."
+   "explicacion": "Es un programa oficial de erradicación. En el juego, la veterinaria prueba cada año a todo el rebaño."
   },
   {
    "id": "MP1279-2",
    "tema": "saneamiento",
-   "pregunta": "La tuberculinización comparada permite diferenciar:",
+   "pregunta": "En la prueba comparada de tuberculosis se inyecta a la vaca tuberculina bovina y también tuberculina aviar. ¿Para qué sirve la segunda?",
    "opciones": [
-    "La reacción a tuberculosis bovina de posibles reacciones cruzadas con otras micobacterias",
-    "El sexo del animal",
-    "La raza del animal",
-    "El peso corporal"
+    "Para saber si reacciona por otra bacteria parecida",
+    "Para protegerla de la gripe de las aves",
+    "Para que la primera inyección duela menos",
+    "Para que el resultado salga el mismo día"
    ],
    "correcta": 0,
-   "explicacion": "Se inoculan dos tuberculinas (bovina y aviar) y se comparan las reacciones."
+   "explicacion": "Si la reacción a la aviar es igual o mayor, puede deberse a otras micobacterias y no a la tuberculosis bovina."
   },
   {
    "id": "MP1279-4",
    "tema": "saneamiento",
-   "pregunta": "La lectura de la tuberculinización simple se realiza habitualmente a las:",
+   "pregunta": "El lunes por la mañana la veterinaria inyecta la tuberculina. ¿Qué día tiene que volver para mirar el resultado?",
    "opciones": [
-    "72 horas de la inoculación",
-    "24 horas",
-    "1 hora",
-    "Una semana"
+    "El jueves",
+    "El mismo lunes por la tarde",
+    "El martes",
+    "El lunes siguiente"
    ],
    "correcta": 0,
-   "explicacion": "Se mide el engrosamiento de la piel en el punto de inoculación."
+   "explicacion": "La lectura se hace a las 72 horas: se mide cuánto ha engordado la piel en el punto de la inyección."
   },
   {
    "id": "MP1279-7",
    "tema": "saneamiento",
-   "pregunta": "La brucelosis se diagnostica habitualmente mediante:",
+   "pregunta": "¿Qué muestra se toma a las vacas en la campaña de saneamiento para buscar brucelosis?",
    "opciones": [
-    "Pruebas serológicas a partir de una extracción de sangre",
-    "Radiografía torácica",
-    "Análisis de orina exclusivamente",
-    "Palpación rectal"
+    "Sangre, para buscar anticuerpos",
+    "Pelo, para mirarlo al microscopio",
+    "Aire de los pulmones, para medir el oxígeno",
+    "Un trozo de pezuña, para cultivarlo"
    ],
    "correcta": 0,
-   "explicacion": "En la campaña se saca sangre a cada animal para analizarla en el laboratorio."
+   "explicacion": "En la campaña se saca sangre a cada animal y el laboratorio la analiza."
   },
   {
    "id": "MP1279-8",
    "tema": "saneamiento",
-   "pregunta": "¿Qué es una manga de manejo?",
+   "pregunta": "Hay que vacunar a veinte vacas nerviosas sin que nadie acabe herido. ¿Qué instalación usas?",
    "opciones": [
-    "Una instalación que permite inmovilizar y manejar animales de forma segura",
-    "Un tipo de vacuna",
-    "Un documento administrativo",
-    "Un medicamento antiparasitario"
+    "Una manga: un pasillo estrecho donde pasan de una en una",
+    "El estercolero, porque el suelo es blando",
+    "La sala del tanque, porque se cierra con llave",
+    "El silo, porque tiene paredes altas"
    ],
    "correcta": 0,
-   "explicacion": "Reduce el estrés del animal y el riesgo de accidentes del personal."
+   "explicacion": "Se llama manga de manejo: la vaca se pone menos nerviosa y nadie se lleva una patada."
   },
   {
    "id": "MP1279-6",
    "tema": "saneamiento",
-   "pregunta": "La guía de origen y sanidad pecuaria (GOSP) es necesaria para:",
+   "pregunta": "Has vendido dos novillas a una granja de otra comarca. ¿Qué documento tiene que ir con ellas en el camión?",
    "opciones": [
-    "Acompañar y justificar el movimiento de animales",
-    "Solicitar subvenciones agrarias",
-    "Dar de alta un tractor",
-    "Vender leche en el mercado local exclusivamente"
+    "La guía de origen y sanidad pecuaria",
+    "La factura del último pienso",
+    "El contrato de la cooperativa lechera",
+    "La ficha técnica del robot de ordeño"
    ],
    "correcta": 0,
-   "explicacion": "Una explotación inmovilizada no puede emitirla: solo puede enviar animales a matadero."
+   "explicacion": "Una explotación inmovilizada por enfermedad no puede mandar animales a otra granja: solo al matadero."
   },
   {
    "id": "MP1279-29",
    "tema": "saneamiento",
-   "pregunta": "Un resultado positivo en una prueba diagnóstica colectiva implica habitualmente:",
+   "pregunta": "Una vaca da positivo en la campaña de saneamiento, pero come bien y parece sana. ¿Qué hay que hacer?",
    "opciones": [
-    "Activar el protocolo sanitario correspondiente (aislamiento, comunicación, seguimiento)",
-    "Ignorar el resultado si el animal parece sano",
-    "Vender el animal de inmediato sin restricciones",
-    "No requiere ninguna actuación"
+    "Separarla y seguir el protocolo de los servicios veterinarios",
+    "Repetir la prueba el año que viene",
+    "Venderla rápido a otro ganadero",
+    "Nada, mientras siga dando leche"
    ],
    "correcta": 0,
-   "explicacion": "En tuberculosis: sacrificio, indemnización, inmovilización y nueva prueba."
+   "explicacion": "Puede contagiar sin tener síntomas. En tuberculosis: sacrificio, indemnización, inmovilización y nueva prueba."
   },
   {
    "id": "MP1279-5",
    "tema": "saneamiento",
-   "pregunta": "El sistema oficial de identificación animal en bovino incluye habitualmente:",
+   "pregunta": "Una vaca de otra granja aparece en tu prado. ¿Dónde miras primero para saber cuál es?",
    "opciones": [
-    "Crotales auriculares numerados",
-    "Solo una anotación verbal del propietario",
-    "Un tatuaje en la pezuña únicamente",
-    "Ningún sistema obligatorio"
+    "En los crotales de las orejas",
+    "En las manchas del lomo",
+    "En el desgaste de los dientes",
+    "En el tamaño de la ubre"
    ],
    "correcta": 0,
-   "explicacion": "Cada vaca del juego tiene su número de crotal en la ficha."
+   "explicacion": "El número del crotal es único para cada animal. Cada vaca del juego tiene el suyo en la ficha."
   },
   {
    "id": "MP1281-1",
    "tema": "bioseguridad",
-   "pregunta": "La bioseguridad en una explotación ganadera tiene como objetivo principal:",
+   "pregunta": "¿Cuál de estas cuatro decisiones es una medida de bioseguridad?",
    "opciones": [
-    "Impedir la entrada y la difusión de agentes infecciosos o contaminantes",
-    "Aumentar el número de visitas externas",
-    "Reducir el precio del pienso",
-    "Sustituir la vacunación"
+    "Limitar quién entra en las naves y con qué botas",
+    "Cambiar de marca de pienso para ahorrar",
+    "Ordeñar media hora antes en verano",
+    "Pintar la nave de un color más claro"
    ],
    "correcta": 0,
-   "explicacion": "Complementa a la vacunación: una no sustituye a la otra."
+   "explicacion": "La bioseguridad busca que las enfermedades no entren ni se extiendan. Complementa a las vacunas, no las sustituye."
   },
   {
    "id": "MP1281-3",
    "tema": "bioseguridad",
-   "pregunta": "Un vado sanitario se utiliza para:",
+   "pregunta": "A la entrada de una granja hay un foso con líquido por el que pasan los camiones. ¿Para qué es?",
    "opciones": [
-    "Desinfectar las ruedas de los vehículos que acceden a la explotación",
-    "Almacenar el pienso",
-    "Medir la temperatura ambiental",
-    "Pesar a los animales"
+    "Para desinfectar las ruedas",
+    "Para pesar la carga",
+    "Para enfriar los frenos",
+    "Para recoger el agua de lluvia"
    ],
    "correcta": 0,
-   "explicacion": "Camiones de pienso, de leche y de animales pasan por muchas granjas."
+   "explicacion": "Es un vado sanitario. Los camiones de pienso, de leche y de animales pasan por muchas granjas."
   },
   {
    "id": "MP1281-7",
    "tema": "bioseguridad",
-   "pregunta": "¿Qué elemento de bioseguridad busca evitar que las personas introduzcan patógenos?",
+   "pregunta": "Viene un técnico que esta mañana estuvo en otras tres granjas. ¿Qué le pides antes de entrar a ver las vacas?",
    "opciones": [
-    "El cambio de ropa y calzado en el vestuario de acceso",
-    "El color del uniforme",
-    "El horario de entrada",
-    "El salario del trabajador"
+    "Que se ponga ropa y botas de tu granja",
+    "Que espere diez minutos en el coche",
+    "Que entre por la puerta de atrás",
+    "Que deje el móvil en la oficina"
    ],
    "correcta": 0,
-   "explicacion": "Las botas y la ropa pueden llevar patógenos de una granja a otra."
+   "explicacion": "Las botas y la ropa pueden llevar microbios de una granja a otra."
   },
   {
    "id": "MP1281-12",
    "tema": "bioseguridad",
-   "pregunta": "La fauna silvestre puede actuar como:",
+   "pregunta": "Ves jabalíes bebiendo en el mismo bebedero que tus vacas. ¿Por qué es un problema para el rebaño?",
    "opciones": [
-    "Vector o reservorio de determinadas enfermedades para el ganado",
-    "Un elemento sin ninguna relevancia sanitaria",
-    "Un sustituto de la vacunación",
-    "Un indicador de la calidad del agua exclusivamente"
+    "Porque pueden contagiarle enfermedades como la tuberculosis",
+    "Porque las vacas aprenden a hozar el prado",
+    "Porque el agua pierde sus minerales",
+    "Porque las vacas dejan de salir en celo al verlos"
    ],
    "correcta": 0,
-   "explicacion": "Tejones y jabalíes pueden transmitir tuberculosis en los prados: de ahí el cercado."
+   "explicacion": "Los tejones también pueden transmitirla. De ahí el cercado."
   },
   {
    "id": "MP1275-13",
    "tema": "bioseguridad",
-   "pregunta": "El lazareto en una explotación se emplea para:",
+   "pregunta": "Una vaca tiene fiebre y tos. ¿Adónde la llevas mientras esperas a la veterinaria?",
    "opciones": [
-    "Aislar temporalmente animales enfermos o en cuarentena",
-    "Almacenar el pienso",
-    "Guardar la maquinaria",
-    "Alojar a las visitas"
+    "Al lazareto, separada de las demás",
+    "A la sala de espera del ordeño, con todas",
+    "Al corral de los terneros, que está más caliente",
+    "Al prado, con las vacas secas"
    ],
    "correcta": 0,
-   "explicacion": "En la granja del juego, las vacas enfermas van solas al lazareto."
+   "explicacion": "El lazareto es el local para aislar animales. En la granja del juego, las vacas enfermas van solas a él."
   },
   {
    "id": "MP1281-25",
    "tema": "bioseguridad",
-   "pregunta": "¿Qué medida ayuda a evitar la introducción de enfermedades por la compra de nuevos animales?",
+   "pregunta": "Compras tres vacas en una feria. ¿Qué haces cuando llegan a casa?",
    "opciones": [
-    "Solicitar la documentación sanitaria y aplicar cuarentena antes de la integración",
-    "Introducirlos directamente sin ningún control",
-    "Solo fijarse en su precio de compra",
-    "No es necesaria ninguna medida específica"
+    "Mirar sus papeles sanitarios y tenerlas aparte un tiempo",
+    "Juntarlas ese mismo día para que se acostumbren",
+    "Ordeñarlas las primeras para probar su leche",
+    "Darles antibiótico y soltarlas con el resto"
    ],
    "correcta": 0,
-   "explicacion": "Criar tu propia reposición también reduce ese riesgo."
+   "explicacion": "Es la cuarentena: da tiempo a que asome una enfermedad que ya traían. Criar tu propia reposición también reduce ese riesgo."
   },
   {
    "id": "MP1278-3",
    "tema": "campo",
-   "pregunta": "El ensilado es un método de conservación de forraje basado en:",
+   "pregunta": "Acabas de llenar el silo de hierba. ¿Por qué hay que pisarla bien y taparla con plástico?",
    "opciones": [
-    "Una fermentación anaeróbica que conserva el valor nutritivo",
-    "El secado completo al sol",
-    "La congelación del forraje",
-    "La cocción a alta temperatura"
+    "Para sacar el aire y que fermente sin pudrirse",
+    "Para que se seque antes que al sol",
+    "Para que se caliente y se cueza",
+    "Para que las vacas no vean lo que hay dentro"
    ],
    "correcta": 0,
-   "explicacion": "Sin aire, las bacterias lácticas acidifican el forraje y lo conservan meses."
+   "explicacion": "Sin aire, las bacterias lácticas acidifican el forraje y así se conserva durante meses."
   },
   {
    "id": "MP1278-25",
    "tema": "campo",
-   "pregunta": "La henificación consiste en:",
+   "pregunta": "¿Qué necesitas sobre todo para hacer un buen heno?",
    "opciones": [
-    "El secado del forraje para su conservación a medio-largo plazo",
-    "La fermentación anaeróbica del forraje",
-    "La congelación del pasto",
-    "El triturado fino del grano"
+    "Varios días seguidos de sol después de segar",
+    "Una semana de lluvia fina después de segar",
+    "Un plástico que no deje entrar el aire",
+    "Una cámara frigorífica grande"
    ],
    "correcta": 0,
-   "explicacion": "Con el clima gallego es difícil secar bien la hierba: por eso se ensila más."
+   "explicacion": "El heno se conserva porque está seco. Con el clima gallego cuesta secar bien la hierba: por eso se ensila más."
   },
   {
    "id": "MP1275-11",
    "tema": "campo",
-   "pregunta": "La rotación de parcelas en el pastoreo tiene como objetivo principal:",
+   "pregunta": "Divides el prado en parcelas y cambias a las vacas de una a otra cada pocos días. ¿Qué ganas?",
    "opciones": [
-    "Permitir la recuperación del pasto y optimizar su aprovechamiento",
-    "Confundir a los animales",
-    "Reducir el número de cercas necesarias",
-    "Aumentar el gasto en pienso"
+    "Que la hierba descanse y vuelva a crecer",
+    "Que las vacas caminen más y den menos leche",
+    "Que no haga falta darles agua",
+    "Que el estiércol se quede todo en la misma esquina"
    ],
    "correcta": 0,
-   "explicacion": "Si se deja el prado por debajo del residuo mínimo, tarda en rebrotar."
+   "explicacion": "Si se apura demasiado la hierba, tarda mucho más en rebrotar."
   },
   {
    "id": "MP1275-19",
    "tema": "campo",
-   "pregunta": "El aprovechamiento «a diente» se refiere a:",
+   "pregunta": "Un vecino te dice que esa finca la aprovecha «a diente». ¿Qué quiere decir?",
    "opciones": [
-    "El consumo directo del pasto por el animal en el propio terreno",
-    "La alimentación exclusiva con concentrado",
-    "El corte y ensilado de la hierba",
-    "El uso de piensos importados"
+    "Que mete a las vacas para que pasten allí",
+    "Que siega la hierba con una guadaña",
+    "Que la siembra de maíz para grano",
+    "Que alquila la finca a otro ganadero"
    ],
    "correcta": 0,
-   "explicacion": "Es el forraje más barato: el pastoreo."
+   "explicacion": "Es el forraje más barato: la vaca lo recoge ella misma."
   },
   {
    "id": "MP1275-23",
    "tema": "campo",
-   "pregunta": "En la alimentación de rumiantes, la fibra es especialmente importante porque:",
+   "pregunta": "Para ahorrar trabajo, alguien propone dar a las vacas solo pienso, sin hierba ni silo. ¿Qué pasaría?",
    "opciones": [
-    "Estimula la rumia y mantiene la salud del rumen",
-    "No tiene ningún valor nutritivo",
-    "Solo aporta color a las heces",
-    "Debe eliminarse siempre de la ración"
+    "Rumiarían poco y el rumen enfermaría",
+    "Darían leche con más calcio",
+    "Se les caerían los crotales",
+    "Nada: el pienso ya lleva todo lo que necesitan"
    ],
    "correcta": 0,
-   "explicacion": "Por eso la ración lleva forraje además de pienso."
+   "explicacion": "La fibra del forraje las hace rumiar y producir saliva, que evita que el rumen se vuelva ácido."
   },
   {
    "id": "MP1275-4",
    "tema": "campo",
-   "pregunta": "¿Qué diferencia fundamental existe entre monogástricos y poligástricos?",
+   "pregunta": "¿Por qué una vaca puede vivir de hierba y un cerdo no?",
    "opciones": [
-    "Los poligástricos tienen varios compartimentos estomacales (rumen, retículo, omaso, abomaso)",
-    "Los monogástricos no digieren nada de fibra",
-    "No hay diferencia real",
-    "Los poligástricos no rumian"
+    "Porque en su rumen viven microbios que digieren la fibra",
+    "Porque su estómago es igual, pero más grande",
+    "Porque mastica más deprisa que el cerdo",
+    "Porque la vaca no necesita proteínas"
    ],
    "correcta": 0,
-   "explicacion": "La vaca es un rumiante (poligástrico); el cerdo, un monogástrico."
+   "explicacion": "La vaca es rumiante y su estómago tiene cuatro partes: rumen, retículo, omaso y abomaso. El cerdo tiene un estómago simple."
   },
   {
    "id": "MP1278-14",
    "tema": "campo",
-   "pregunta": "Un silo trinchera se emplea habitualmente para:",
+   "pregunta": "En una granja ves dos muros largos de hormigón con una montaña tapada con plástico y ruedas viejas encima. ¿Qué hay debajo?",
    "opciones": [
-    "Almacenar forraje ensilado",
-    "Guardar maquinaria pesada",
-    "Almacenar medicamentos veterinarios",
-    "Alojar a los animales recién nacidos"
+    "Hierba o maíz ensilados",
+    "Sacos de abono",
+    "Estiércol listo para vender",
+    "La maquinaria de invierno"
    ],
    "correcta": 0,
-   "explicacion": "Lo que no cabe en el silo se pierde."
+   "explicacion": "Es un silo trinchera. En el juego, lo que no cabe en el silo se pierde."
   },
   {
    "id": "MP1278-2",
    "tema": "empresa",
-   "pregunta": "Una mezcladora-distribuidora (carro unifeed) se utiliza para:",
+   "pregunta": "Las vacas escogen el pienso y dejan la hierba en el comedero. ¿Qué máquina ayuda a evitarlo?",
    "opciones": [
-    "Preparar y distribuir raciones homogéneas de forraje y concentrado",
-    "Ordeñar el ganado",
-    "Sembrar semillas",
-    "Transportar animales vivos"
+    "Un carro mezclador, que lo junta todo en una sola ración",
+    "Una segadora, que corta la hierba más baja",
+    "Una bomba de vacío, que limpia el comedero",
+    "Una sembradora, que reparte el grano en hileras"
    ],
    "correcta": 0,
-   "explicacion": "Cada bocado lleva la misma mezcla: se desperdicia menos y la vaca produce más."
+   "explicacion": "También se llama carro unifeed. Cada bocado lleva la misma mezcla: se desperdicia menos y la vaca produce más."
   },
   {
    "id": "MP1278-22",
    "tema": "empresa",
-   "pregunta": "La robotización del ordeño (robot de ordeño) permite:",
+   "pregunta": "Una granja instala un robot de ordeño. ¿Qué cambia en el día a día?",
    "opciones": [
-    "Un ordeño automatizado con menor intervención humana directa",
-    "Sustituir totalmente la alimentación animal",
-    "Eliminar la necesidad de limpieza",
-    "Cambiar la genética del animal"
+    "Las vacas van a ordeñarse sin que nadie ponga las pezoneras",
+    "Las vacas dejan de necesitar forraje",
+    "Ya no hace falta lavar la instalación",
+    "La leche sale ya envasada para vender"
    ],
    "correcta": 0,
-   "explicacion": "Ahorra muchas horas de trabajo, pero es una inversión muy cara."
+   "explicacion": "Ahorra muchas horas de trabajo, pero es una inversión muy cara, y sigue habiendo que vigilar a las vacas."
   },
   {
    "id": "MP1285-1",
    "tema": "empresa",
-   "pregunta": "El análisis DAFO de un proyecto empresarial estudia:",
+   "pregunta": "Antes de ampliar la granja haces un DAFO y apuntas: «la industria ha anunciado que bajará el precio de la leche». ¿En qué casilla va?",
    "opciones": [
-    "Debilidades, amenazas, fortalezas y oportunidades",
-    "Solo los datos financieros de la empresa",
-    "Únicamente la competencia directa",
-    "El horario de apertura del negocio"
+    "Amenazas",
+    "Fortalezas",
+    "Debilidades",
+    "Oportunidades"
    ],
    "correcta": 0,
-   "explicacion": "Útil antes de una inversión grande."
+   "explicacion": "Las amenazas y las oportunidades vienen de fuera; las debilidades y las fortalezas son de la propia granja."
   },
   {
    "id": "MP1285-11",
    "tema": "empresa",
-   "pregunta": "Entre las ayudas al sector agroganadero pueden encontrarse, por ejemplo:",
+   "pregunta": "Tienes 28 años y vas a hacerte cargo de la granja de tu abuela. ¿Qué ayuda pública encaja mejor contigo?",
    "opciones": [
-    "Líneas de apoyo a la incorporación de jóvenes agricultores/as y ganaderos/as",
-    "Ayudas exclusivas para sectores no relacionados con la agricultura",
-    "Subvenciones únicamente para empresas extranjeras",
-    "Ningún tipo de ayuda específica para el sector"
+    "La de incorporación de jóvenes a la actividad agraria",
+    "La de renovación de flotas de taxi",
+    "La de rehabilitación de hoteles",
+    "La de comedores escolares"
    ],
    "correcta": 0,
    "explicacion": "En la campaña, la ayuda a la incorporación depende de cumplir tu plan del primer capítulo."
@@ -615,12 +615,12 @@
   {
    "id": "MP1285-7",
    "tema": "empresa",
-   "pregunta": "Una cooperativa agraria se caracteriza por:",
+   "pregunta": "Varios ganaderos se unen en una cooperativa para vender la leche. ¿Quién decide cómo funciona?",
    "opciones": [
-    "La participación conjunta de sus socios/as en la gestión y los resultados",
-    "Ser propiedad de una única persona sin ningún socio",
-    "No tener ninguna regulación legal específica",
-    "Estar reservada exclusivamente a empresas extranjeras"
+    "Los propios socios, que votan y se reparten los resultados",
+    "El ganadero que tenga la granja más antigua",
+    "La industria que compra la leche",
+    "El ayuntamiento donde está la sede"
    ],
    "correcta": 0,
    "explicacion": "Muchas granjas gallegas venden su leche a través de cooperativas."
@@ -628,12 +628,12 @@
   {
    "id": "MP1285-12",
    "tema": "empresa",
-   "pregunta": "La viabilidad económica de un proyecto se valora, entre otros aspectos, analizando:",
+   "pregunta": "Un robot de ordeño te ahorraría trabajo, pero hay que pagarlo a plazos. ¿Qué cuenta haces primero?",
    "opciones": [
-    "La relación entre los ingresos previstos y los costes de la actividad",
-    "Únicamente el gusto personal del promotor",
-    "El número de redes sociales de la empresa",
-    "El color corporativo elegido"
+    "Si lo que entra cada mes cubre los gastos y también la cuota",
+    "Si el vecino ya tiene uno de la misma marca",
+    "Si el banco está cerca de casa",
+    "Si el robot consume menos que el tractor"
    ],
    "correcta": 0,
    "explicacion": "Antes de pedir un préstamo, comprueba que la cuota cabe en el balance semanal."
@@ -641,41 +641,41 @@
   {
    "id": "MP1284-21",
    "tema": "trabajo",
-   "pregunta": "La jornada laboral máxima ordinaria en España se establece habitualmente en:",
+   "pregunta": "Contratas a una persona a jornada completa. Según la ley, ¿cuál es el máximo de horas ordinarias por semana, de media en el año?",
    "opciones": [
-    "40 horas semanales de trabajo efectivo de media en cómputo anual",
-    "60 horas semanales sin ningún límite",
-    "20 horas semanales en todos los sectores",
-    "No existe ningún límite legal"
+    "40",
+    "30",
+    "48",
+    "56"
    ],
    "correcta": 0,
-   "explicacion": "Un trabajador a jornada completa del juego aporta 40 horas por semana."
+   "explicacion": "Es el máximo del Estatuto de los Trabajadores; un convenio puede fijar menos. En el juego, una jornada completa aporta 40 horas por semana."
   },
   {
    "id": "MP1284-7",
    "tema": "trabajo",
-   "pregunta": "Una zoonosis es:",
+   "pregunta": "¿Cuál de estos problemas de la granja es una zoonosis?",
    "opciones": [
-    "Una enfermedad transmisible entre animales y personas",
-    "Un tipo de contrato laboral",
-    "Una prestación de la Seguridad Social",
-    "Un documento de prevención de riesgos"
+    "La brucelosis, que puede pasar de la vaca a la persona",
+    "La cojera de una vaca por una piedra en la pezuña",
+    "El golpe de calor de las vacas en agosto",
+    "El dolor de espalda por cargar sacos"
    ],
    "correcta": 0,
-   "explicacion": "La tuberculosis y la brucelosis son zoonosis: por eso su control es oficial."
+   "explicacion": "Una zoonosis se contagia entre animales y personas. La tuberculosis también lo es: por eso su control es oficial."
   },
   {
    "id": "MP1284-5",
    "tema": "trabajo",
-   "pregunta": "Un Equipo de Protección Individual (EPI) es:",
+   "pregunta": "Vas a manejar un desinfectante corrosivo. ¿Cuál de estas cosas es un equipo de protección individual?",
    "opciones": [
-    "Cualquier equipo destinado a proteger al trabajador de uno o varios riesgos",
-    "Un documento administrativo",
-    "Un tipo de contrato laboral",
-    "Un seguro médico privado"
+    "Los guantes resistentes a productos químicos",
+    "El extintor de la pared",
+    "El cartel de «suelo mojado»",
+    "El botiquín de la oficina"
    ],
    "correcta": 0,
-   "explicacion": "Guantes, botas de seguridad o protección auditiva en la sala de ordeño."
+   "explicacion": "Un EPI lo lleva puesto cada persona y la protege a ella. También lo son las botas de seguridad o los protectores para los oídos."
   }
  ]
 }

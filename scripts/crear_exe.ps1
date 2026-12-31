@@ -7,7 +7,7 @@ Set-Location (Split-Path $PSScriptRoot -Parent)
 uv sync
 if ($LASTEXITCODE -ne 0) { throw "Ha fallado 'uv sync'. Ejecuta antes instalar.bat" }
 
-uv run --with pyinstaller pyinstaller --noconfirm --clean --onefile --windowed --name Gandeiro --paths src --add-data "src\gandeiro\datos;gandeiro\datos" scripts\lanzador.py
+uv run --with pyinstaller pyinstaller --noconfirm --clean --onefile --windowed --name Gandeiro --icon scripts\gandeiro.ico --paths src --add-data "src\gandeiro\datos;gandeiro\datos" scripts\lanzador.py
 if ($LASTEXITCODE -ne 0) { throw "Ha fallado PyInstaller." }
 
 Write-Host ""

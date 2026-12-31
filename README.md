@@ -103,7 +103,7 @@ ejecutable que funciona en cualquier Windows 10/11 sin instalar Python.
   veredicto sobre 12. Si cumples el plan del primer invierno, la Xunta concede 20.000 € de ayuda
   a la incorporación de jóvenes ganaderos. La etiqueta de arriba a la derecha (o la tecla `O`)
   abre el panel de la campaña.
-- **Preguntas del temario SAGA03**: 52 preguntas reales de los exámenes de la guía de estudio
+- **Preguntas del temario SAGA03**: 52 preguntas propias sobre contenidos del ciclo
   (MP1274, MP1275, MP1278, MP1279, MP1281, MP1284, MP1285). Aparecen con sucesos relacionados:
   un parto, un celo, una mastitis, el saneamiento… Cada una trae una explicación.
 - **Banco**: préstamos de 20.000, 50.000 o 100.000 € (4,5 %) con cuota semanal; el banco presta
